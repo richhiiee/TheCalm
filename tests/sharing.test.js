@@ -284,3 +284,102 @@ test("no receiver, broken native port, permission loss and closed tab are recove
   h.api.tabs.onRemoved.fire(10);
   assert.equal((await h.get()).discord, null);
 });
+
+function justGranted() {
+  const h = fixture(), tabs = [], activations = [];
+  delete h.api.runtime.connectNative;
+  h.tab.windowId = 42;
+  h.api.tabs.create = async spec => { tabs.push(spec); return { id: tabs.length + 90 }; };
+  h.api.tabs.update = async (id, props) => activations.push({ id, ...props });
+  const connect = async (kind, id, fields = {}) => {
+    const link = port("calmskip-link", { id: "calm", url: h.api.runtime.getURL("connection.html#" + kind),
+      frameId: 0, tab: { id }, ...fields });
+    h.api.runtime.onConnect.fire(link);
+    await flush();
+    return link;
+  };
+  return { ...h, tabs, activations, connect };
+}
+
+test("a fresh native grant opens an inactive connection only for an authorized popup start", async () => {
+  const h = justGranted();
+  assert.equal((await h.get()).discord, null);
+  assert.equal((await h.connect("discord", 91)).stopped, true);
+  assert.equal((await h.action("SHARE_DISCORD", {}, h.sender(0))).ok, false);
+  h.state.allowed = false;
+  assert.equal((await h.action("SHARE_DISCORD")).ok, false);
+  assert.equal(h.tabs.length, 0);
+  h.state.allowed = true;
+  assert.equal((await h.action("SHARE_DISCORD")).discord.linked, true);
+  assert.deepEqual(h.tabs, [{ active: false, windowId: 42, openerTabId: 10, url: "chrome-extension://calm/connection.html#discord" }]);
+  for (const fields of [{ id: "other" }, { frameId: 5 }, { tab: { id: 93 } }, { url }, { tab: { id: 91, incognito: true } }]) {
+    const fake = await h.connect("discord", 91, fields);
+    assert.equal(fake.stopped, true);
+    assert.deepEqual(fake.sent, []);
+  }
+  const link = await h.connect("discord", 91);
+  assert.deepEqual(link.sent, [{type:"discord", appId: client}]);
+  assert.equal((await h.connect("discord", 91)).stopped, true);
+  await link.receive({type:"ready"});
+  await h.report();
+  assert.equal(link.sent.at(-1).playback.episode, 18);
+  await link.receive({type:"return-to-player"});
+  assert.deepEqual(h.activations, [{id:10,active:true}]);
+  await link.receive({type:"end-link"});
+  assert.equal(link.sent.at(-1).type, "stop");
+  assert.equal((await h.get()).discord, null);
+  assert.equal((await h.connect("discord", 91)).stopped, true);
+});
+
+test("a late connection cannot resurrect a stopped session or start on a different series", async () => {
+  for (const action of ["stop", "navigate", "revoked", "private"]) {
+    const h = justGranted();
+    await h.action("SHARE_DISCORD");
+    if (action === "stop") await h.action("STOP_DISCORD");
+    if (action === "navigate") h.tab.url = url.replace("prison-break", "another-series");
+    if (action === "revoked") h.state.allowed = false;
+    if (action === "private") h.tab.incognito = true;
+    const link = await h.connect("discord", 91);
+    assert.equal(link.stopped, true);
+    assert.deepEqual(link.sent, []);
+    assert.equal((await h.get()).discord, null);
+  }
+});
+
+test("the temporary AirPlay and Discord connections are bound to their own tabs", async () => {
+  const h = justGranted();
+  await h.action("FIND_TVS");
+  await h.action("SHARE_DISCORD");
+  assert.equal((await h.connect("cast", 92)).stopped, true);
+  const t = await h.connect("cast", 91), d = await h.connect("discord", 92);
+  assert.deepEqual(t.sent, [{type:"discover"}]);
+  assert.deepEqual(d.sent, [{type:"discord",appId:client}]);
+  await d.receive({type:"ready"});
+  await t.receive({type:"devices",names:["Lab TV"]});
+  assert.equal((await h.get()).cast.phase, "found");
+  t.onDisconnect.fire();
+  assert.equal((await h.get()).cast, null);
+  assert.equal((await h.get()).discord.phase, "waiting");
+  h.api.permissions.onRemoved.fire({ permissions: ["nativeMessaging"] });
+  assert.equal(d.sent.at(-1).type, "stop");
+  assert.equal((await h.get()).discord, null);
+});
+
+test("native errors explain setup failures without exposing browser paths", async () => {
+  for (const [message, code] of [["Specified native messaging host not found.", "missing"],
+    ["Access to the specified native messaging host is forbidden.", "blocked"],
+    ["Failed to start native messaging host.", "launch"], ["Native host has exited.", "closed"],
+    ["Error when communicating with the native messaging host.", "protocol"]]) {
+    const h = fixture();
+    await h.action("SHARE_DISCORD");
+    h.api.runtime.lastError = { message: message + " /local/path" };
+    h.ports[0].onDisconnect.fire();
+    assert.equal((await h.get()).errors.discord, code);
+    assert.ok(!JSON.stringify(await h.get()).includes("/local/path"));
+  }
+  const h = justGranted();
+  h.api.tabs.create = async () => { throw new Error("/local/path"); };
+  await h.action("SHARE_DISCORD");
+  await flush();
+  assert.equal((await h.get()).errors.discord, "connection");
+});

@@ -17,6 +17,7 @@ const following = require("./fixtures/prison-break-s01e19.json");
 const root = path.resolve(__dirname, "..");
 const native = path.join(root, ".cache", "native");
 const executable = process.env.CHROMIUM_PATH;
+const interactiveGrant = process.env.CALMSKIP_INTERACTIVE_GRANT === "1";
 const appId = "1584788920166785047";
 const pageUrl = "https://thecalm.site/shows/prison-break/season-1/episode-18?private=must-not-leave";
 const read = file => fs.readFileSync(file, "utf8");
@@ -95,7 +96,7 @@ function unpackRelease(dir, store = false) {
   assert.ok(!fs.existsSync(path.join(dir, "Windows helper/receiver.exe")));
 }
 
-function testCopy(dir, host, pipe, receiverPort) {
+function testCopy(dir, host, pipe, receiverPort, freshGrant) {
   unpackRelease(dir);
   const src = path.join(dir, "source"), ext = path.join(dir, "extension"), bin = path.join(dir, "Windows helper");
   fs.cpSync(path.join(root, "native/bridge"), src, { recursive: true });
@@ -130,11 +131,25 @@ function testCopy(dir, host, pipe, receiverPort) {
   exec("go", ["build", "-mod=readonly", "-buildvcs=false", "-trimpath", "-ldflags", "-X main.hostName=" + host, "-o", bridge, "."], src);
   const manifestPath = path.join(ext, "manifest.json");
   const manifest = JSON.parse(read(manifestPath));
-  manifest.permissions.push(...manifest.optional_permissions);
+  if (interactiveGrant && freshGrant) {
+    write(path.join(ext, "check.html"), '<!doctype html><title>CalmSkip first-use QA</title><h1>CalmSkip first-use QA</h1>' +
+      '<p>Temporary profile with a synthetic episode and local test receiver.</p><button>Grant optional permissions</button><p id="result"></p><script src="check.js"></script>');
+    write(path.join(ext, "check.js"), '(' + function () {
+      document.querySelector("button").onclick = async () => {
+        const ok = await chrome.permissions.request({ permissions: chrome.runtime.getManifest().optional_permissions });
+        document.getElementById("result").textContent = ok ? "Granted" : "Declined";
+      };
+    }.toString() + ')()');
+  } else {
+    manifest.permissions.push(...manifest.optional_permissions);
+    delete manifest.optional_permissions;
+  }
   manifest.host_permissions.push("https://player.thecalm-fixture.test/*");
-  delete manifest.optional_permissions;
   write(manifestPath, JSON.stringify(manifest));
   replace(path.join(ext, "sharing.js"), "com.quietfoxlabs.calmskip", host);
+  // A pre-granted test profile normally skips the first-use path. Recreate
+  // the missing worker function seen immediately after a real Brave grant.
+  if (freshGrant && !interactiveGrant) replace(path.join(ext, "sharing.js"), 'if (typeof api.runtime.connectNative === "function")', 'if (false)');
   replace(path.join(ext, "popup.html"), "</head>", '<script src="driver.js" defer></script></head>');
   write(path.join(ext, "driver.js"), '(' + function () {
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
@@ -245,8 +260,9 @@ test("intact Windows ZIP loads with no sharing grants or capture, and cancellati
     }
   });
 
-test("Brave extension → Windows helper → isolated Discord pipe and AirPlay test receiver",
-  { timeout: 100000, skip: process.platform !== "win32" || !executable }, async t => {
+for (const freshGrant of [false, true]) test((freshGrant ? "First grant" : "Returning user") +
+  " → Brave extension → Windows helper → isolated Discord pipe and AirPlay test receiver",
+  { timeout: interactiveGrant ? 200000 : 100000, skip: process.platform !== "win32" || !executable }, async t => {
     const session = randomUUID().replaceAll("-", "");
     const dir = fs.mkdtempSync(path.join(native, "installed-"));
     const host = "com.quietfoxlabs.calmskip_qa_" + session, pipe = "calmskip-qa-" + session;
@@ -265,7 +281,7 @@ test("Brave extension → Windows helper → isolated Discord pipe and AirPlay t
       await until(() => /listening on 127\.0\.0\.1:\d+/.test(info) || rx.exitCode !== null, "receiver readiness", 6000);
       const port = Number(info.match(/listening on 127\.0\.0\.1:(\d+)/)?.[1]);
       assert.ok(port > 0, "receiver startup failed " + info.slice(0, 300));
-      setup = testCopy(dir, host, pipe, port);
+      setup = testCopy(dir, host, pipe, port, freshGrant);
       const { bin, ext } = setup;
       const registrationPath = path.join(bin, host + ".json");
       const shell = path.join(process.env.SystemRoot, "System32", "cmd.exe");
@@ -278,17 +294,36 @@ test("Brave extension → Windows helper → isolated Discord pipe and AirPlay t
       const id = new URL(registration.allowed_origins[1]).host;
       assert.match(id, /^[a-p]{32}$/);
       context = await chromium.launchPersistentContext("", {
-        channel: "chromium", executablePath: executable, headless: true, ignoreDefaultArgs: ["--mute-audio"],
+        channel: "chromium", executablePath: executable, headless: !(interactiveGrant && freshGrant),
+        chromiumSandbox: true, ignoreDefaultArgs: ["--mute-audio"],
         args: ["--disable-extensions-except=" + ext, "--load-extension=" + ext, "--allowlisted-extension-id=" + id,
           "--disable-background-networking", "--autoplay-policy=no-user-gesture-required"],
       });
       const worker = context.serviceWorkers().find(w => w.url().endsWith("/background.js")) ||
         await context.waitForEvent("serviceworker", { predicate: w => w.url().endsWith("/background.js"), timeout: 7000 });
       assert.equal(new URL(worker.url()).host, id, "installer ID matches the loaded extension");
+      let needsLink = freshGrant;
+      if (interactiveGrant && freshGrant) {
+        const grant = context.pages()[0] || await context.newPage();
+        await grant.goto("chrome-extension://" + id + "/check.html");
+        assert.equal(await worker.evaluate(() => chrome.permissions.contains({permissions:["nativeMessaging"]})), false);
+        await grant.getByText("Grant optional permissions").click();
+        await grant.locator("#result").filter({hasText:"Granted"}).waitFor({timeout:90000});
+        assert.equal(await worker.evaluate(() => chrome.permissions.contains({permissions:["nativeMessaging"]})), true);
+        needsLink = await worker.evaluate(() => typeof chrome.runtime.connectNative !== "function");
+        t.diagnostic("Real runtime grant accepted. Connection tab required: " + needsLink);
+        await grant.goto("about:blank");
+      }
       await worker.evaluate(([raw, next]) => chrome.storage.local.set({ timingCache: {
         "tt0455275:1:18": { schema: 1, fetchedAt: Date.now(), expiresAt: Date.now() + 3600000, raw, source: "IntroDB" },
         "tt0455275:1:19": { schema: 1, fetchedAt: Date.now(), expiresAt: Date.now() + 3600000, raw: next, source: "IntroDB" },
       } }), [episode, following]);
+      if (freshGrant) await worker.evaluate(() => {
+        globalThis.qaLink = [];
+        chrome.runtime.onConnect.addListener(port => {
+          if (port.name === "calmskip-link") globalThis.qaLink.push([port.sender?.url,port.sender?.frameId,port.sender?.tab?.id,port.sender?.id]);
+        });
+      });
       const media = wav();
       const html = read(path.join(__dirname, "fixtures/episode.html")).replace("</body>",
         "<style>h1{animation:qa 1s linear infinite alternate}@keyframes qa{to{transform:translateX(125px)}}</style></body>");
@@ -296,6 +331,7 @@ test("Brave extension → Windows helper → isolated Discord pipe and AirPlay t
         '<iframe id="movie-player" src="https://player.thecalm-fixture.test/embed?private=must-not-leave" width="720" height="480"></iframe>');
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
+        if (url.protocol === "chrome-extension:" && url.host === id) return route.continue();
         if (!["thecalm.site", "player.thecalm-fixture.test"].includes(url.hostname)) return route.abort();
         if (url.pathname === "/fixture-media.wav") {
           const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || "");
@@ -320,21 +356,32 @@ test("Brave extension → Windows helper → isolated Discord pipe and AirPlay t
       assert.doesNotMatch((await ui()).text, /Application ID|Developer Portal/);
       await ui("discord-start");
       await until(async () => (await ui()).discordPhase === "Live", "Discord acknowledgement");
+      const connections = () => context.pages().filter(p => p.url().startsWith("chrome-extension://" + id + "/connection.html#"));
+      assert.equal(connections().length, needsLink ? 1 : 0);
+      if (needsLink) {
+        assert.match(await connections()[0].title(), /Discord/);
+        assert.equal(await worker.evaluate(async () => (await chrome.tabs.query({active:true,currentWindow:true}))[0].url), pageUrl);
+      }
       const first = messages.find(m => m.cmd === "SET_ACTIVITY").args.activity;
       assert.equal(first.type, 3);
       assert.deepEqual(first.assets, { large_image: "calmskip", large_text: "CalmSkip" });
-      assert.equal(first.details, "Prison Break · S01E18");
-      assert.match(first.state, /1:\d{2} \/ 5:00/);
+      assert.equal(first.status_display_type, 2);
+      assert.equal(first.details, "Watching Prison Break");
+      assert.match(first.state, /^S01E18 · 1:\d{2} \/ 5:00/);
       assert.equal(messages[0].client_id, appId);
       assert.ok(!JSON.stringify(messages).includes("must-not-leave"));
       await ui("tv-tab");
       await ui("tv-find");
       await until(async () => (await ui()).text.includes("Lab TV"), "AirPlay device list");
+      assert.equal(connections().length, needsLink ? 2 : 0);
       await ui("tv-start");
       await until(async () => (await ui()).tvPhase === "PIN", "TV pairing prompt");
       assert.equal(await worker.evaluate(() => chrome.offscreen.hasDocument()), false);
       await ui("tv-submit", { "tv-code": "1234" });
-      await until(async () => (await ui()).tvPhase === "Live", "tab audio and video capture");
+      // In a visible browser Chromium may dismiss the toolbar popup when
+      // the tab capture indicator appears. The badge changes only after
+      // the native sender acknowledges video, independently of the popup.
+      await until(async () => await worker.evaluate(() => chrome.action.getBadgeText({})) === "TV", "tab audio and video capture");
       // The test fixture is muted outside capture. The browser directs this
       // tab's sound only to the offscreen stream during this check.
       await page.evaluate(() => { document.querySelector("video").muted = false; });
@@ -365,26 +412,32 @@ test("Brave extension → Windows helper → isolated Discord pipe and AirPlay t
       }, sample);
       assert.deepEqual(decoded, { width: 1920, height: 1080, visible: true });
       t.diagnostic("Decoded a nonblank 1080p H.264 frame and detected the 220 Hz fixture's non-silent audio.");
-      await worker.evaluate(() => chrome.runtime.sendMessage({ qa: true, close: true }));
+      await worker.evaluate(async () => {
+        if ((await chrome.runtime.getContexts({ contextTypes: ["POPUP"] })).length) {
+          await chrome.runtime.sendMessage({ qa: true, close: true });
+        }
+      });
       await until(async () => !(await worker.evaluate(() => chrome.runtime.getContexts({ contextTypes: ["POPUP"] }))).length,
         "popup dismissal");
       await page.evaluate(() => window.fixture.seek(145, false));
-      await until(() => messages.some(msg => msg.args?.activity?.state === "Paused · 2:25 / 5:00" && !msg.args.activity.timestamps),
+      await until(() => messages.some(msg => msg.args?.activity?.state === "S01E18 · Paused · 2:25 / 5:00" && !msg.args.activity.timestamps),
         "paused progress without a running clock");
       await page.evaluate(() => window.fixture.seek(159));
-      await until(() => messages.some(msg => /^2:(39|4\d)/.test(msg.args?.activity?.state) && msg.args.activity.timestamps),
+      await until(() => messages.some(msg => /^S01E18 · 2:(39|4\d)/.test(msg.args?.activity?.state) && msg.args.activity.timestamps),
         "new position after resume");
       await page.evaluate(() => window.fixture.seek(4));
       await until(() => page.evaluate(() => document.querySelector("video").currentTime >= 52), "skip while casting", 4000);
-      await until(() => messages.some(msg => /^0:5\d/.test(msg.args?.activity?.state)), "presence resynced to recap skip");
+      await until(() => messages.some(msg => /^S01E18 · 0:5\d/.test(msg.args?.activity?.state)), "presence resynced to recap skip");
       await page.goto(pageUrl.replace("episode-18", "episode-19"));
       const player = page.frames().find(frame => frame.url().startsWith("https://player.thecalm-fixture.test/"));
       assert.ok(player, "embedded player");
       await player.evaluate(() => window.fixture.seek(105));
-      await until(() => messages.some(msg => msg.args?.activity?.details === "Prison Break · S01E19"), "new episode presence");
-      const firstNew = messages.findIndex(msg => msg.args?.activity?.details?.includes("E19"));
+      const nextEpisode = msg => msg.args?.activity?.details === "Watching Prison Break" &&
+        msg.args.activity.status_display_type === 2 && msg.args.activity.state.startsWith("S01E19 · ");
+      await until(() => messages.some(nextEpisode), "new episode presence");
+      const firstNew = messages.findIndex(nextEpisode);
       assert.ok(messages.slice(0, firstNew).some(msg => msg.args?.activity === null), "old activity cleared before switching");
-      const live = () => messages.slice(firstNew).filter(msg => msg.args?.activity?.details === "Prison Break · S01E19");
+      const live = () => messages.slice(firstNew).filter(nextEpisode);
       await until(() => live().length >= 3, "two periodic progress updates with the popup closed", 39000);
       assert.notEqual(live().at(-1).args.activity.state, live()[0].args.activity.state);
       assert.ok(!JSON.stringify(messages).includes("must-not-leave"));
@@ -394,16 +447,31 @@ test("Brave extension → Windows helper → isolated Discord pipe and AirPlay t
       await ui("tv-tab");
       await ui("tv-stop");
       await until(async () => !await worker.evaluate(() => chrome.offscreen.hasDocument()), "capture teardown");
+      await until(() => connections().length === (needsLink ? 1 : 0), "only the casting connection closes");
       await ui("discord-tab");
-      await until(async () => (await ui()).text.includes("Prison Break · S01E19"), "current episode in the Discord preview");
+      await until(async () => /Watching Prison Break[\s\S]*S01E19 · /.test((await ui()).text), "current episode in the Discord preview");
       await ui("discord-stop");
       await until(() => messages.at(-1)?.args?.activity === null, "Discord clear");
+      await until(() => !connections().length, "temporary connection cleanup");
       assert.deepEqual(await worker.evaluate(() => chrome.storage.local.get("discordApplicationId")), {});
       await ui("discord-start");
       await until(async () => (await ui()).discordPhase === "Live", "second session");
       await page.goto("https://thecalm.site/");
       await until(() => messages.at(-1)?.args?.activity === null, "leaving the episode clears presence");
+      await until(() => !connections().length, "leaving the series closes its connection");
+      if (needsLink) {
+        const priorCount = messages.length;
+        const unrelated = await context.newPage();
+        await unrelated.goto("chrome-extension://" + id + "/connection.html#discord");
+        await unrelated.getByText("No active connection").waitFor({ timeout: 5000 });
+        assert.equal(messages.length, priorCount, "opening a connection page cannot start sharing");
+        await unrelated.close();
+      }
     } catch (err) {
+      for (const p of context?.pages() || []) {
+        if (p.url().includes("connection.html")) t.diagnostic(await p.locator("body").innerText({ timeout: 800 }).catch(() => "connection page closed"));
+      }
+      if (freshGrant) t.diagnostic(JSON.stringify(await context?.serviceWorkers().find(w => w.url().endsWith("/background.js"))?.evaluate(() => globalThis.qaLink)) || "No test worker");
       if (ui) {
         const status = await ui().catch(() => null);
         if (status) t.diagnostic(JSON.stringify({ tv: status.tv, discord: status.discord, text: status.text.slice(0, 300) }));

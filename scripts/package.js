@@ -32,7 +32,7 @@ function assertLocalResource(file) {
   }
 }
 const resources = [
-  'sharing.js', 'players.js', 'cast.html', 'pcm.js', 'privacy.html',
+  'sharing.js', 'players.js', 'cast.html', 'pcm.js', 'connection.html', 'privacy.html',
   manifest.background?.service_worker,
   manifest.action?.default_popup,
   ...Object.values(manifest.icons || {}),

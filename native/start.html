@@ -57,7 +57,7 @@ footer{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
   <!--development--><p>Use Brave or Chrome on this PC. Extract the ZIP to a permanent folder before you begin.</p>
   <p><b>Already using a helper?</b> Stop sharing and run <b>Uninstall.cmd</b> in the old folder before you register a replacement.</p>
   <ol class="install" aria-label="One-time setup">
-  <!--store--><li><strong>Check your extension</strong>Use <a href="https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo">CalmSkip from the Chrome Web Store</a> in Chrome or Brave. AirPlay and Discord need version 0.2.1 or later.</li>
+  <!--store--><li><strong>Check your extension</strong>Use <a href="https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo">CalmSkip from the Chrome Web Store</a> in Chrome or Brave. AirPlay and Discord need version 0.2.2 or later.</li>
   <!--development--><li><strong>Register the helper</strong>Open <b>Windows helper</b> and run <b>Install.cmd</b>. Check the detected folder and press Enter. The helper runs on demand for this Windows account.</li>
   <!--store--><li><strong>Register once</strong>Extract this ZIP to a folder you’ll keep. Open <b>Windows helper</b>, run <b>Install.cmd</b> and press Enter. Only the store extension can use this registration.</li>
   <!--development--><li><strong>Load the extension</strong>Open <code>brave://extensions</code> or <code>chrome://extensions</code>. Disable any older CalmSkip copy. Turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and select <b>extension</b>.</li>
@@ -82,11 +82,12 @@ footer{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
         <li>Review the show, episode and progress in the preview. Check Discord’s <b>Activity Privacy</b> settings to choose who can see it.</li>
         <li>Click <b>Share on Discord</b> and allow access to the helper. Use <b>Stop sharing</b> to clear your activity.</li>
       </ol>
-      <p class="tail">Progress follows playback, skips, seeks and pauses. After about two minutes paused, sharing ends. To resume, share again.</p>
+      <p class="tail">Look for “Watching” and the show title in Discord. Your profile shows the episode and progress. After about two minutes paused, sharing ends. To resume, share again.</p>
     </article>
   </div>
   <details>
     <summary>Connection help and removal</summary>
+    <p><b>First connection.</b> Your browser may open a temporary CalmSkip tab in the background. Keep it open while sharing. It closes automatically when you stop.</p>
     <p><b>Sharing is off by default.</b> Both features can run together and stay on when the popup closes. Leaving the series or closing its tab ends them. A separate full-page episode chooser also ends the session. Automatic skipping has its own switch.</p>
   <!--store--><p><b>Helper unavailable?</b> Reopen the popup after setup. Keep the extracted folder in place. If you move it, unregister the old copy first and run setup again in the new folder. The helper runs on demand for your Windows account.</p>
   <!--development--><p><b>Helper unavailable?</b> Extract the entire ZIP before setup. Keep both folders in place. To register an alternate extension ID, expand Windows helper setup in the popup and paste that 32-letter ID into Install.cmd. These local preview executables are unsigned. Only run files from a source you trust.</p>

@@ -1,6 +1,6 @@
 # CalmSkip privacy policy
 
-CalmSkip 0.2.1 · December 22, 2026
+CalmSkip 0.2.2 · December 22, 2026
 
 CalmSkip is an independent browser extension for skipping supported recaps and intros and advancing at credits on thecalm.site. This policy covers the extension and its optional Windows helper. TheCalm, IntroDB, Discord, the receiving display, the browser and the Chrome Web Store operate under their own policies.
 
@@ -49,7 +49,7 @@ The extension does not use Chrome Sync to upload these records. Browser permissi
 
 CalmSkip needs access to TheCalm episode pages and the IntroDB API. Embedded video players can use different HTTPS hosts, so additional host access is optional and requested for the specific player host you choose with Connect player. This does not grant automatic access to every HTTPS website.
 
-The optional nativeMessaging permission connects to the Windows helper. Only AirPlay also asks for tabCapture and offscreen to process the chosen tab in a hidden extension document. You can turn automatic actions off, disable individual skip types, undo a seek, cancel next episode, or revoke a connected host's access in your browser's extension settings. Removing CalmSkip removes its local extension data through the browser's uninstall process. TheCalm page session storage is controlled separately by the browser and can also be cleared with that site's data.
+The optional nativeMessaging permission connects to the Windows helper. If the browser needs a fresh connection after you grant access, CalmSkip opens a temporary extension tab in the background for that feature. The tab relays the same data described above to the helper on this PC. It closes when you stop. Closing it yourself stops that session. Opening the connection page by itself cannot start sharing. Only AirPlay also asks for tabCapture and offscreen to process the chosen tab in a hidden extension document. You can turn automatic actions off, disable individual skip types, undo a seek, cancel next episode, or revoke a connected host's access in your browser's extension settings. Removing CalmSkip removes its local extension data through the browser's uninstall process. TheCalm page session storage is controlled separately by the browser and can also be cleared with that site's data.
 
 ## Limited use and sharing
 
@@ -57,6 +57,6 @@ CalmSkip uses the information described here only to operate playback and sharin
 
 ## Contact and updates
 
-The source and support information are available at [the CalmSkip 0.2.1 release](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1). Privacy questions can be raised through the [project's issue tracker](https://github.com/richhiiee/TheCalm/issues). Issues are public. Keep pairing codes, passwords, cookies, payment details, private messages and private player links out of them.
+The source and support information are available at [the CalmSkip 0.2.2 release](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2). Privacy questions can be raised through the [project's issue tracker](https://github.com/richhiiee/TheCalm/issues). Issues are public. Keep pairing codes, passwords, cookies, payment details, private messages and private player links out of them.
 
 This copy is included with the extension so you can check the policy for your installed build.

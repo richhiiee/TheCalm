@@ -23,7 +23,7 @@ func TestProgressAndSeekClocks(t *testing.T) {
 	p := sample()
 	now := time.Unix(1910000000, 0)
 	a := p.activity(now, now.Add(4*time.Second))
-	if a["type"] != 3 || a["details"] != "Better Call Saul · S02E05" || a["state"] != "1:45 / 45:00" {
+	if a["type"] != 3 || a["status_display_type"] != 2 || a["details"] != "Watching Better Call Saul" || a["state"] != "S02E05 · 1:45 / 45:00" {
 		t.Fatal(a)
 	}
 	if art := a["assets"].(event); len(art) != 2 || art["large_image"] != "calmskip" || art["large_text"] != "CalmSkip" {
@@ -37,13 +37,31 @@ func TestProgressAndSeekClocks(t *testing.T) {
 	p.Duration = 7200
 	p.Phase = "paused"
 	a = p.activity(now, now.Add(time.Minute))
-	if a["timestamps"] != nil || a["state"] != "Paused · 1:01:40 / 2:00:00" {
+	if a["timestamps"] != nil || a["state"] != "S02E05 · Paused · 1:01:40 / 2:00:00" {
 		t.Fatal(a)
 	}
 	p.Phase = "buffering"
 	a = p.activity(now, now)
-	if a["timestamps"] != nil || !strings.HasPrefix(a["state"].(string), "Buffering") {
+	if a["timestamps"] != nil || !strings.HasPrefix(a["state"].(string), "S02E05 · Buffering") {
 		t.Fatal(a)
+	}
+}
+
+func TestMemberListFollowsTheShow(t *testing.T) {
+	now := time.Unix(1910000000, 0)
+	p := sample()
+	p.Slug, p.Season, p.Episode = "prison-break", 3, 4
+	for _, phase := range []string{"playing", "paused", "buffering"} {
+		p.Phase = phase
+		a := p.activity(now, now)
+		if a["details"] != "Watching Prison Break" || a["status_display_type"] != 2 || !strings.HasPrefix(a["state"].(string), "S03E04 · ") {
+			t.Fatalf("wrong activity for %s: %v", phase, a)
+		}
+	}
+	p.Slug = strings.Repeat("a", 200)
+	a := p.activity(now, now)
+	if text := a["details"].(string); len(text) != 128 || !strings.HasPrefix(text, "Watching A") || !strings.HasSuffix(text, "...") {
+		t.Fatal("invalid compact status length")
 	}
 }
 
@@ -204,7 +222,7 @@ func TestDiscordLifecycle(t *testing.T) {
 				}
 				p := sample()
 				messages <- request{Type: "progress", Playback: &p}
-				if a := activity(true); a["state"] != "1:40 / 45:00" {
+				if a := activity(true); a["state"] != "S02E05 · 1:40 / 45:00" || a["status_display_type"] != float64(2) || a["details"] != "Watching Better Call Saul" {
 					t.Fatal(a)
 				}
 				switch scenario {
@@ -224,7 +242,7 @@ func TestDiscordLifecycle(t *testing.T) {
 						next.Position = 120 + float64(i)
 						messages <- request{Type: "progress", Playback: &next}
 					}
-					if a := activity(true); a["state"] != "2:12 / 45:00" {
+					if a := activity(true); a["state"] != "S02E05 · 2:12 / 45:00" {
 						t.Fatal(a)
 					}
 					cancel()

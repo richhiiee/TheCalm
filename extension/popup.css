@@ -118,6 +118,7 @@ textarea { min-height: 72px; resize: vertical; font: 10px/1.5 ui-monospace, SFMo
 .presence-preview div { flex: 1; }
 .presence-preview .eyebrow { color: #b6bbff; margin-bottom: 4px; font-size: 9px; letter-spacing: 1px; }
 #discord-episode { display: block; font-size: 12px; overflow-wrap: anywhere; }
+#connection-note { margin-top: 10px; font-size: 10.5px; }
 #discord-time { font-variant-numeric: tabular-nums; font-size: 11px; color: #bccbd8; }
 #discord-position { display: block; appearance: none; background: #344453; border: 0; width: 100%; height: 4px; margin: 8px 0 4px; border-radius: 4px; overflow: hidden; }
 #discord-position::-webkit-progress-bar { background: #344453; }

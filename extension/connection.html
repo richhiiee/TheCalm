@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CalmSkip connection</title>
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body { min-height: 100vh; width: auto; display: grid; place-items: center;
+      background: radial-gradient(ellipse at 50% 10%, #16343d, #0c1520 70%); }
+    main { margin: 24px; width: min(440px, calc(100vw - 48px)); padding: clamp(20px, 5vw, 34px);
+      border: 1px solid #2a454f; border-radius: 18px; box-shadow: 0 25px 65px #0004; background: #111e2b; }
+    header { display: flex; gap: 10px; align-items: center; font-size: 16px; font-weight: 650; }
+    header img { border-radius: 8px; }
+    h1 { font-size: 24px; margin: 28px 0 10px; line-height: 1.25; }
+    p { color: #bfd0da; font-size: 14px; line-height: 1.6; }
+    .action-row { margin-top: 24px; gap: 10px; flex-wrap: wrap; }
+    .action-row .button { font-size: 13px; min-height: 42px; flex-basis: 145px; }
+    #state { font-size: 12px; color: var(--teal); display: block; margin-top: 20px; }
+  </style>
+  <script src="sharing.js" defer></script>
+  <script src="connection.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><img src="icons/icon-48.png" width="32" height="32" alt="">CalmSkip</header>
+    <h1 id="title">Connecting to Windows…</h1>
+    <p id="about">You can leave this tab in the background and keep watching.</p>
+    <div class="action-row" id="actions" hidden>
+      <button id="back" class="button button-primary" type="button">Back to episode</button>
+      <button id="stop" class="button" type="button">Stop connection</button>
+    </div>
+    <span id="state" role="status"></span>
+  </main>
+</body>
+</html>

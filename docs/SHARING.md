@@ -1,11 +1,11 @@
 # CalmSkip on Windows
 
-CalmSkip 0.2.1 adds opt-in AirPlay and Discord Rich Presence to TheCalm episode tabs. The built-in playback controls still run on their own. Neither feature starts on installation or when a new episode tab opens.
+CalmSkip 0.2.2 supports opt-in AirPlay and Discord Rich Presence to TheCalm episode tabs. The built-in playback controls still run on their own. Neither feature starts on installation or when a new episode tab opens.
 
 ## Chrome Web Store setup
 
-1. Check that [CalmSkip](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) is at version 0.2.1 or later in Chrome or Brave on Windows x64. Skipping works without any extra software.
-2. From [the release page](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1), download **CalmSkip-0.2.1-Windows-Helper.zip**. The binaries are unsigned. Verify the SHA-256 digest against the release page or [build from source](#build-and-test). Extract the entire ZIP to a folder you will keep.
+1. Check that [CalmSkip](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) is at version 0.2.2 or later in Chrome or Brave on Windows x64. Skipping works without any extra software.
+2. From [the release page](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2), download **CalmSkip-0.2.2-Windows-Helper.zip**. The binaries are unsigned. Verify the SHA-256 digest against the release page or [build from source](#build-and-test). Extract the entire ZIP to a folder you will keep.
 3. If replacing a helper, stop sharing and run **Uninstall.cmd** in the old folder first. Run **Windows helper → Install.cmd** from the new folder and press Enter. This registers the helper for your Windows account, exclusively for the published extension. To cancel the prompt, type **cancel**.
 4. Reopen CalmSkip on a playing episode in a regular window. Connect the embedded player if prompted. Choose **AirPlay** or **Discord** when you want to share. An offline guide is included in **Start here.html**.
 
@@ -41,11 +41,13 @@ CalmSkip already includes its Discord application. You only need the Windows hel
 2. Review the show, episode and progress. Choose **Share on Discord** and allow the helper connection if prompted.
 3. Check your Discord activity privacy settings to control who can see your activity. **Stop sharing** clears it.
 
-A playing episode can produce **Prison Break · S01E18** with **12:34 / 43:59** and a running timer. The series name comes from the TheCalm episode slug. Timing information comes from the active player, independently of IntroDB coverage. Normal updates arrive about every 15 seconds. Seeks, speed changes, skips and pauses also trigger updates. The helper combines rapid changes and sends progress updates at least five seconds apart. Pausing or buffering removes the running clock. Sharing ends after about two minutes paused or buffering. The helper also stops after prolonged loss of updates. Discord can take time to reflect changes.
+The Discord member list can show **Watching Prison Break**. The expanded activity shows the CalmSkip app, **S01E18 · 12:34 / 43:59** and a running timer. Some Discord views add their own activity label. Use the 0.2.2 Windows helper for this wording. The series name comes from the TheCalm episode slug. Timing information comes from the active player, independently of IntroDB coverage. Normal updates arrive about every 15 seconds. Seeks, speed changes, skips and pauses also trigger updates. The helper combines rapid changes and sends progress updates at least five seconds apart. Pausing or buffering removes the running clock. Sharing ends after about two minutes paused or buffering. The helper also stops after prolonged loss of updates. Discord can take time to reflect changes.
 
 ![Discord popup with synthetic playback](store/assets/screenshot-04-discord.png)
 
 ## Session and privacy controls
+
+**First connection.** After you allow the helper, some browsers need a temporary CalmSkip tab to start the connection. The episode stays in front. Leave the connection tab open while using that feature. Choose **Back to episode** to return to the player. Closing the connection tab ends that session. If you use both features, each can have its own connection tab. These tabs close automatically when the sessions end.
 
 Each feature has one active session per extension instance. Both can run together. A session stays on its original tab while you browse in another. It can follow the next episode of the same series in that tab. Closing the popup does not stop sharing. Closing the tab, leaving that series, visiting a full-page episode chooser or losing required access ends the affected session. Reopen the popup to stop manually. Disabling automatic skips only changes the skip controls.
 
@@ -71,7 +73,9 @@ npm.cmd run package:windows
 
 The Windows build pins [doubletake v0.7.0](https://github.com/omarroth/doubletake/tree/v0.7.0), checks the revision, and exports a fresh source tree. Use `-Doubletake PATH` for an existing clone at that revision. The sender changes are limited to discovery, passing the pairing prompt to the popup and accepting tab media over standard input. The source archive, notices and license files ship beside the separate sender executable. The local test receiver stays outside the bundle.
 
-The Windows integration tests create a fresh profile and random per-user test host registrations. They use pre-granted APIs, a toolbar-grant test flag, a private Discord test pipe, locally routed synthetic pages and a loopback test display. They test the actual extension ZIP and launchers, with isolated test endpoints substituted for live services. They do not check live permissions dialogs, a physical TV, a signed-in streaming session or real Discord visibility.
+The Windows integration tests use a fresh browser profile, a toolbar-grant test flag, random per-user test host registrations, a private Discord test pipe, synthetic pages and a loopback display. They exercise the packaged extension and launchers. The automated checks cover both a returning user and a worker that has not picked up a new helper permission. They do not contact a physical TV or the viewer’s Discord session.
+
+To check an actual browser prompt, set `$env:CALMSKIP_INTERACTIVE_GRANT = "1"` and run `node --test --test-name-pattern="First grant" tests/windows.test.js`. Approve the prompt in the temporary **CalmSkip first-use QA** window. The test checks which path the worker used, verifies playback and closes the test profile. Clear the environment variable after testing.
 
 ## Shared Discord identity
 

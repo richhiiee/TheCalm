@@ -10,7 +10,17 @@
   const appPattern = /^[1-9]\d{16,19}$/;
   const same = (a, b) => a && b && a.slug === b.slug && a.season === b.season && a.episode === b.episode;
   const supportedErrors = new Set(["app", "discord", "idle", "rejected", "discovery", "expired", "sender",
-    "pairing", "media", "timeout", "disconnected", "invalid"]);
+    "pairing", "media", "timeout", "disconnected", "invalid", "missing", "blocked", "launch", "closed", "protocol"]);
+
+  // Only return stable codes. A browser error may contain a local path.
+  function nativeError(message) {
+    if (/not found|not registered/i.test(message)) return "missing";
+    if (/forbidden|not allowed|denied|blocked/i.test(message)) return "blocked";
+    if (/start|launch/i.test(message)) return "launch";
+    if (/exited|closed/i.test(message)) return "closed";
+    if (/communicating|protocol/i.test(message)) return "protocol";
+    return "helper";
+  }
 
   function createSharing(api, Core) {
     const sessions = { cast: null, discord: null };
@@ -40,12 +50,14 @@
         closeCapture = s.opening.catch(() => {}).then(() => api.offscreen.closeDocument()).catch(() => {});
       }
       // Give the host time to clear Discord and release its sender on exit.
-      try {
-        s.port.postMessage({ type: "stop" });
-        const fallback = setTimeout(() => s.port.disconnect(), 2500);
-        fallback.unref?.();
-        s.port.onDisconnect.addListener(() => clearTimeout(fallback));
-      } catch { /* Already disconnected. */ }
+      if (s.port) {
+        try {
+          s.port.postMessage({ type: "stop" });
+          const fallback = setTimeout(() => s.port.disconnect(), 2500);
+          fallback.unref?.();
+          s.port.onDisconnect.addListener(() => clearTimeout(fallback));
+        } catch { /* Already disconnected. */ }
+      }
       badge();
     }
 
@@ -59,8 +71,8 @@
       const d = sessions.discord, t = sessions.cast;
       return {
         ok: true,
-        discord: d ? { phase: d.phase, tabId: d.tabId, ...d.show } : null,
-        cast: t ? { phase: t.phase, tabId: t.tabId, names: t.names, name: t.name, audio: t.audio } : null,
+        discord: d ? { phase: d.phase, tabId: d.tabId, linked: Boolean(d.link), ...d.show } : null,
+        cast: t ? { phase: t.phase, tabId: t.tabId, linked: Boolean(t.link), names: t.names, name: t.name, audio: t.audio } : null,
         errors: { ...errors },
       };
     }
@@ -168,23 +180,68 @@
       }
     }
 
-    function start(kind, tabId, show) {
-      if (sessions[kind]) throw new Error("Stop the current session before starting another.");
-      let port;
-      try { port = api.runtime.connectNative(HOST); }
-      catch { errors[kind] = "helper"; return; }
-      const s = { port, kind, tabId, show, names: [], phase: kind === "cast" ? "finding" : "connecting" };
-      sessions[kind] = s;
-      errors[kind] = "";
+    function attach(s, port) {
+      const { kind } = s;
+      s.port = port;
       port.onDisconnect.addListener(() => {
-        void api.runtime.lastError;
-        if (current(s)) stop(kind, "helper");
+        const message = api.runtime.lastError?.message || "";
+        if (current(s)) stop(kind, s.link ? "" : nativeError(message));
       });
       port.onMessage.addListener(msg => {
+        if (!current(s)) return;
+        if (s.link && msg?.type === "end-link") return stop(kind);
+        if (s.link && msg?.type === "return-to-player") {
+          verify(s.tabId, kind, s.show, false).then(() => {
+            if (current(s)) return api.tabs.update(s.tabId, { active: true });
+          }).catch(() => { if (current(s)) stop(kind); });
+          return;
+        }
         fromNative(s, msg).catch(() => { if (current(s)) stop(kind, kind === "cast" ? "capture" : "player"); });
       });
-      scheduleTimeout(s, 15000);
       post(s, kind === "cast" ? { type: "discover" } : { type: "discord", appId: discordApplicationId });
+    }
+
+    // Some Chromium workers see the new permission in permissions.contains()
+    // while their already-bound runtime object still lacks connectNative.
+    // Only that first session needs a fresh, extension-owned connection tab.
+    async function openLink(s) {
+      const tab = await api.tabs.get(s.tabId);
+      if (!current(s)) return;
+      return api.tabs.create({ url: api.runtime.getURL("connection.html#" + s.kind),
+        active: false, openerTabId: s.tabId, windowId: tab.windowId });
+    }
+
+    async function linkConnected(port) {
+      const sender = port.sender;
+      const s = [sessions.discord, sessions.cast].find(item => item?.link &&
+        sender?.url === api.runtime.getURL("connection.html#" + item.kind));
+      if (!s || s.port || sender.id !== api.runtime.id || !Number.isInteger(sender.tab?.id) ||
+          sender.tab.incognito || sender.frameId !== 0) return port.disconnect();
+      try {
+        const target = await s.link;
+        if (sender.tab.id !== target?.id) return port.disconnect();
+        await verify(s.tabId, s.kind, s.show);
+        if (!current(s) || s.port) return port.disconnect();
+        attach(s, port);
+      } catch {
+        port.disconnect();
+        if (current(s) && !s.port) stop(s.kind, "player");
+      }
+    }
+
+    function start(kind, tabId, show) {
+      if (sessions[kind]) throw new Error("Stop the current session before starting another.");
+      const s = { kind, tabId, show, names: [], phase: kind === "cast" ? "finding" : "connecting" };
+      sessions[kind] = s;
+      errors[kind] = "";
+      scheduleTimeout(s, 15000);
+      if (typeof api.runtime.connectNative === "function") {
+        try { attach(s, api.runtime.connectNative(HOST)); }
+        catch (err) { stop(kind, nativeError(err.message)); }
+      } else if (api.tabs.create) {
+        s.link = openLink(s);
+        s.link.catch(() => { if (current(s)) stop(kind, "connection"); });
+      } else stop(kind, "helper");
       badge();
     }
 
@@ -278,7 +335,10 @@
     }
 
     function install() {
-      api.runtime.onConnect?.addListener(sourceConnected);
+      api.runtime.onConnect?.addListener(port => {
+        if (port.name === "calmskip-link") return linkConnected(port);
+        sourceConnected(port);
+      });
       api.tabs.onRemoved?.addListener(id => navigate(id, ""));
       api.tabs.onUpdated?.addListener((id, info) => { if (info.url) navigate(id, info.url); });
       for (const ev of ["onBeforeNavigate", "onCommitted", "onHistoryStateUpdated"]) {
@@ -295,7 +355,7 @@
     return { handle, install, playback, revoke };
   }
 
-  const sharing = { commands, createSharing, discordApplicationId };
+  const sharing = { commands, createSharing, discordApplicationId, nativeHost: HOST, nativeError };
   if (typeof module === "object" && module.exports) module.exports = sharing;
   root.CalmSharing = sharing;
 })(globalThis);

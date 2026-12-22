@@ -259,7 +259,7 @@
   });
 
   async function initialize() {
-    $("build-version").textContent = `CalmSkip v${chrome.runtime.getManifest?.().version || "0.2.1"}.`;
+    $("build-version").textContent = `CalmSkip v${chrome.runtime.getManifest?.().version || "0.2.2"}.`;
     setBusy(true);
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

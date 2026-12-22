@@ -41,13 +41,13 @@ All visibility options still undergo Google's review. Do not expect an unlisted 
 
 Brave supports installing Chrome Web Store extensions through the listing's **Add to Brave** button. Once the store version is installed, disable the unpacked development copy when using the store version so two copies do not operate on the same player.
 
-## Updating the existing item to 0.2.1
+## Updating the existing item to 0.2.2
 
-Keep the [existing CalmSkip item](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) and its installation ID. Version 0.2.1 adds optional tab capture, an offscreen document and native messaging. The Windows helper has a separate installation and update lifecycle.
+Keep the [existing CalmSkip item](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) and its installation ID. Version 0.2.2 adds optional tab capture, an offscreen document and native messaging. The Windows helper has a separate installation and update lifecycle.
 
 Before a release, test on physical hardware, verify the built-in [CalmSkip app and icon](SHARING.md#shared-discord-identity) using a consenting test account and review the [permission and data disclosures](store/SUBMISSION.md) and [single-purpose guidance](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines-faq). Provide a trusted Windows helper download with corresponding source and notices. Update the public privacy policy and verify the actual listing and helper links before referring users to them. A local build or Git push does not change existing store installations.
 
-Use the [Windows build instructions](SHARING.md#build-and-test). Inspect `dist/thecalm-skip.zip` for an extension-only package with `manifest.json` at its root. The separate Windows ZIP includes executables and is for local installation. If releasing a tested revision, use **Package → Upload new package** in the existing item, review the draft and follow the current reviewer instructions. The [Windows helper download](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1) contains the separate store-only installer, documentation and sender source.
+Use the [Windows build instructions](SHARING.md#build-and-test). Inspect `dist/thecalm-skip.zip` for an extension-only package with `manifest.json` at its root. The separate Windows ZIP includes executables and is for local installation. If releasing a tested revision, use **Package → Upload new package** in the existing item, review the draft and follow the current reviewer instructions. The [Windows helper download](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2) contains the separate store-only installer, documentation and sender source.
 
 ## Listing assets and reviewer access
 
@@ -60,7 +60,7 @@ Complete the listing with these files from the checkout:
 | Name and descriptions | [store/LISTING.md](store/LISTING.md) |
 | Store icon | `docs/store/assets/icon-128.png` |
 | Screenshots, 1280×800 | Four `screenshot-*.png` files in `docs/store/assets/` |
-| Privacy policy URL | `https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.1/docs/store/PRIVACY.md` |
+| Privacy policy URL | `https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.2/docs/store/PRIVACY.md` |
 | Single purpose, permission reasons, data disclosures, review steps | [store/SUBMISSION.md](store/SUBMISSION.md) |
 | Visibility | **Public** |
 

@@ -50,13 +50,15 @@ func (p playback) activity(sample, now time.Time) event {
 		parts[i] = strings.ToUpper(s[:1]) + s[1:]
 	}
 	title := strings.Join(parts, " ")
-	if len(title) > 98 {
-		title = title[:95] + "..."
+	// The compact member row prints the selected field verbatim, with only
+	// a TV icon for the activity type. Leave room for the literal prefix.
+	const prefix = "Watching "
+	if len(title) > 128-len(prefix) {
+		title = strings.TrimSpace(title[:128-len(prefix)-3]) + "..."
 	}
-	details := fmt.Sprintf("%s · S%02dE%02d", title, p.Season, p.Episode)
-	// The shared CalmSkip app has a Rich Presence art asset named "calmskip".
-	// The desktop client fetches it by name. No show artwork or URLs are sent.
-	result := event{"type": 3, "details": details,
+	// Watching (3) with Details (2) asks Discord to use the show in the
+	// member list. The shared application identity and artwork stay the same.
+	result := event{"type": 3, "status_display_type": 2, "details": prefix + title,
 		"assets": event{"large_image": "calmskip", "large_text": "CalmSkip"}}
 	pos := p.Position
 	state := ""
@@ -70,7 +72,7 @@ func (p playback) activity(sample, now time.Time) event {
 	} else {
 		state = "Buffering · "
 	}
-	result["state"] = state + clock(pos) + " / " + clock(p.Duration)
+	result["state"] = fmt.Sprintf("S%02dE%02d · %s%s / %s", p.Season, p.Episode, state, clock(pos), clock(p.Duration))
 	return result
 }
 

@@ -1,6 +1,6 @@
 # CalmSkip submission fields and review instructions
 
-Use the [listing copy](LISTING.md), [privacy policy](PRIVACY.md) and [Windows helper release](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1) for CalmSkip 0.2.1.
+Use the [listing copy](LISTING.md), [privacy policy](PRIVACY.md) and [Windows helper release](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2) for CalmSkip 0.2.2.
 
 ## Privacy practices: single purpose
 
@@ -18,7 +18,7 @@ Use the fields corresponding to the final release manifest. These descriptions c
 | `https://thecalm.site/*` and `https://www.thecalm.site/*` | Identify the current show, season, and episode; read primary metadata and visible player frames; display skip controls and confirmations; and follow the site's actual next-episode link. The extension can read a same-origin show/season page to resolve an episode chooser. |
 | `https://api.introdb.app/*` | Request community intro, recap, and credit timestamps using the current IMDb series ID, season, and episode. When no series ID is available, search metadata using the show title derived from its URL. Requests omit cookies and the page referrer; full page/player URLs are not sent. |
 | Optional `https://*/*` | TheCalm embeds players on different HTTPS hosts, so their names cannot all be declared in advance. The extension requests access only to the particular player origin selected by the user with Connect player. It verifies the player belongs to the visible TheCalm embed before controlling it. It does not request access to every HTTPS site or operate those controls in unrelated tabs. |
-| Optional `nativeMessaging` | Connect on demand to the separately installed local Windows helper. It discovers AirPlay displays and sends the selected tab to the chosen one, or sends the requested playback activity to Discord desktop over local RPC. |
+| Optional `nativeMessaging` | Connect on demand to the separately installed Windows helper for AirPlay or Discord. If the browser has not yet applied a new permission to the background worker, an extension tab keeps that connection open until the user stops. The helper sends the selected tab to the chosen display or the requested playback activity to Discord desktop over local RPC. |
 | Optional `tabCapture` | Capture the selected TheCalm tab's video and supported audio after the user selects a TV and chooses Cast this tab. Display the captured tab on that receiver without exposing player links or capturing other tabs or the desktop. |
 | Optional `offscreen` | Keep the tab video encoder and audio worklet running while the popup is closed. Close the offscreen document when casting stops. |
 
@@ -47,7 +47,7 @@ Review the final implementation and actual dashboard language before certifying 
 Privacy policy URL after this file is pushed to the public repository:
 
 ```text
-https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.1/docs/store/PRIVACY.md
+https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.2/docs/store/PRIVACY.md
 ```
 
 ## Reviewer test instructions
@@ -70,7 +70,8 @@ Paste and complete the following private test instructions:
 10. To check automatic series identification, open `https://thecalm.site/shows/better-call-saul/season-1/episode-1?pl=0`. With usable IntroDB data, it should identify IMDb `tt3032476` without a manual mapping. Playing from about 6:05 should skip to 6:15 using the saved public fixture's intro range; there is no recap marker for this example. Ambiguous series can be chosen in the popup, and **Change show** allows a mapping correction. See [checked examples](../OTHER_SHOWS.md) for coverage limits.
 
 11. Confirm no sharing starts with the popup closed on a fresh installation. Grant or decline each optional permission from the popup. Skipping should work with the helper absent.
-12. Follow the [Windows guide](../SHARING.md) with an authorized test receiver and Discord test account. Check device selection, PIN entry, stopping, seeking, pausing, automatic episode updates and leaving the series. Confirm that sharing does not prompt for a developer account or application ID. Test only with media you can share.
+12. On the first grant, the extension may open a background connection tab. Confirm the episode stays in front and closing the connection tab stops that feature. Check the Discord member list for “Watching” followed by the title and the expanded activity for episode progress.
+13. Follow the [Windows guide](../SHARING.md) with an authorized test receiver and Discord test account. Check device selection, PIN entry, stopping, seeking, pausing, automatic episode updates and leaving the series. Confirm that sharing does not prompt for a developer account or application ID. Test only with media you can share.
 
 For an API outage only, the popup's Import an IntroDB response accepts the matching public response saved in `tests/fixtures/prison-break-s01e21.json`. This imports timestamp JSON, not video or executable code. A matching import is not a substitute for a playable TheCalm episode.
 

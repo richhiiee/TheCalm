@@ -149,7 +149,8 @@ test('content, popup and background integration with real browser media', { time
     return frame.evaluate(message => globalThis.__calmDeliver(message), message);
   }
   const chromeApi = {
-    runtime: { id: EXTENSION_ID, getURL: file => `chrome-extension://${EXTENSION_ID}/${file}`, onMessage: noopEvent },
+    runtime: { id: EXTENSION_ID, getURL: file => `chrome-extension://${EXTENSION_ID}/${file}`, onMessage: noopEvent,
+      connectNative() { throw new Error("Specified native messaging host not found."); } },
     storage: { local: {
       async get(keys) {
         const result = {};
@@ -392,7 +393,8 @@ test('content, popup and background integration with real browser media', { time
       try {
         await popup.goto(POPUP_URL);
         await popup.locator('#discord-tab').click();
-        await label('#discord-episode', 'Prison Break · S01E18');
+        await label('#discord-episode', 'Watching Prison Break');
+        await label('#discord-time', 'S01E18 · ');
         await label('#discord-time', '43:59');
         assert.equal(await popup.locator('#discord-position').evaluate(el => el.max), 2639);
         assert.deepEqual(requests, []);
@@ -413,16 +415,16 @@ test('content, popup and background integration with real browser media', { time
         await popup.locator('#tv-tab').click();
         await label('#tv-find:enabled', 'Find TVs');
         await popup.locator('#tv-find').click();
-        await label('#tv-message', 'Windows helper unavailable');
+        await label('#tv-message', 'couldn’t find the Windows helper');
         assert.ok(await popup.locator('#helper-info').evaluate(el => el.open));
         const download = popup.locator('#helper-info a');
-        assert.equal(await download.getAttribute('href'), 'https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1');
+        assert.equal(await download.getAttribute('href'), 'https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2');
         assert.equal(await download.getAttribute('rel'), 'noopener noreferrer');
         assert.match(await popup.locator('#helper-info').innerText(), /optional and unsigned/);
         await popup.locator('#discord-tab').click();
         assert.doesNotMatch(await popup.locator('#discord-pane').innerText(), /Developer Portal|Application ID/);
         await popup.locator('#discord-start').click();
-        await label('#discord-message', 'Windows helper unavailable');
+        await label('#discord-message', 'couldn’t find the Windows helper');
         assert.equal(requests.length, 3, 'do not request existing permissions again');
         incognito = true;
         await popup.reload();
@@ -1066,7 +1068,8 @@ test('content, popup and background integration with real browser media', { time
         assert.match(await popup.locator('#status').innerText(), /no.*timing/i);
         assert.equal(await popup.locator('#mapping-area').isVisible(), false, 'a known series should not ask for a manual IMDb ID just because timing coverage is missing');
         await popup.locator('#discord-tab').click();
-        await popup.locator('#discord-episode').filter({ hasText: 'The Simpsons · S13E03' }).waitFor({ timeout: 4000 });
+        await popup.locator('#discord-episode').filter({ hasText: 'Watching The Simpsons' }).waitFor({ timeout: 4000 });
+        await popup.locator('#discord-time').filter({ hasText: 'S13E03 · ' }).waitFor({ timeout: 4000 });
         assert.ok(await popup.locator('#discord-start').isEnabled(), 'presence needs playback, independent of skip coverage');
       } finally { await popup.close(); await page.bringToFront(); }
     });

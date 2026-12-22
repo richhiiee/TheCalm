@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CalmSkip",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Skip intros and recaps on TheCalm. Optionally cast to Apple TV or share your progress on Discord with the Windows helper.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "webNavigation"],

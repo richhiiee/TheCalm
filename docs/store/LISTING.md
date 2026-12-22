@@ -1,6 +1,6 @@
 # CalmSkip — Chrome Web Store listing
 
-Listing copy for CalmSkip 0.2.1 and its optional Windows helper.
+Listing copy for CalmSkip 0.2.2 and its optional Windows helper.
 
 ## Name
 
@@ -23,14 +23,14 @@ Watch at your own pace
 
 Open an episode, start playback and click CalmSkip. If the video is embedded on another website, select its host and use Connect player to grant access to that host. CalmSkip reconnects to players you have already approved within TheCalm episode tabs.
 
-New in 0.2.1
+New in 0.2.2
 
 • AirPlay mirrors the whole selected tab, including controls, captions, overlays and supported audio, to an Apple TV or compatible display on your network. Your browser still controls playback. Some protected videos and audio formats may not work.
-• Discord Rich Presence shows the series, season, episode and playback progress using your Discord desktop session. Review the preview before sharing. Discord activity settings determine who can see it. The CalmSkip Discord app is built in.
+• Discord Rich Presence can show “Watching Prison Break” in the member list and the season, episode and playback progress on your profile. The title follows the show you choose. Review the preview before sharing. Discord activity settings determine who can see it. The CalmSkip Discord app is built in.
 
-Both features are off by default. Start each separately from an episode in a regular browser window. Use Stop casting or Stop sharing at any time. Sharing follows the series in that tab and ends when you leave it or close the tab.
+Both features are off by default. Start each separately from an episode in a regular browser window. A temporary CalmSkip tab may keep the first connection open. Closing that tab stops the feature. Use Stop casting or Stop sharing at any time. Sharing follows the series in that tab and ends when you leave it or close the tab.
 
-AirPlay and Discord require the separate, unsigned Windows x64 helper. Expand Windows helper setup in CalmSkip for the download and instructions, or visit https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1
+AirPlay and Discord require the separate, unsigned Windows x64 helper. Expand Windows helper setup in CalmSkip for the download and instructions, or visit https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2
 
 Skipping works without the helper. Coverage and accuracy depend on IntroDB community timestamps and the video edit. An episode without usable timing data keeps playing normally. Advancing at credits can skip a post-credit scene.
 
@@ -44,9 +44,9 @@ Use your own TheCalm access. CalmSkip does not host, supply or download videos. 
 | --- | --- |
 | Language | English |
 | Category | Tools |
-| Website | https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1 |
+| Website | https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.2 |
 | Support | https://github.com/richhiiee/TheCalm/issues |
-| Privacy policy | https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.1/docs/store/PRIVACY.md |
+| Privacy policy | https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.2/docs/store/PRIVACY.md |
 | Distribution visibility | Public |
 
 Use the icon and real extension screenshots from the release asset folder. Screenshots should show the extension's actual UI; demonstration fixtures should be labeled as demonstrations. Do not use another service's logo or show artwork as the extension's identity.

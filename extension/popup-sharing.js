@@ -12,6 +12,12 @@ function setupSharing(view, request, prettyTitle, formatTime) {
   ]).catch(() => {});
   const errors = {
     helper: "Windows helper unavailable. Run Install.cmd from the CalmSkip Windows package, then reopen this popup.",
+    missing: "The browser couldn’t find the Windows helper. Run Install.cmd from the extracted folder and try again.",
+    blocked: "The browser blocked this copy of CalmSkip. Check the installed extension ID and the browser’s native messaging policy.",
+    launch: "Windows couldn’t start the helper. Check that its folder is still in place, then run Install.cmd again.",
+    closed: "The Windows helper closed unexpectedly. Try again and check for a helper update if this continues.",
+    protocol: "The Windows helper sent an unreadable response. Install the matching helper release and try again.",
+    connection: "The browser couldn’t open the temporary connection tab. Reopen CalmSkip on the episode and try again.",
     capture: "The browser couldn’t capture this tab. Click CalmSkip in the toolbar on your episode and try again. Protected video may be unavailable.",
     invoke: "Click the CalmSkip toolbar icon on this episode, then start AirPlay again.",
     audio: "Tab audio could not start. Restart playback and try again.",
@@ -69,7 +75,13 @@ function setupSharing(view, request, prettyTitle, formatTime) {
     $("tv-badge").classList.toggle("active", Boolean(t));
     $("discord-badge").classList.toggle("active", Boolean(d));
     if (!open) return;
-    if (status?.errors[open === "tv" ? "cast" : "discord"] === "helper") $("helper-info").open = true;
+    const kind = open === "tv" ? "cast" : "discord";
+    if (["helper", "missing", "blocked", "launch", "closed", "protocol"].includes(status?.errors[kind])) $("helper-info").open = true;
+    const connection = $("connection-note");
+    const linked = status?.[kind]?.linked;
+    connection.hidden = Boolean(where || (!linked && (helperReady || status?.[kind])));
+    connection.textContent = linked ? "Keep the CalmSkip connection tab open for this session. It closes when you stop." :
+      "Your browser may open a temporary CalmSkip tab for the first connection.";
     if (open === "tv") {
       const phase = t?.phase;
       const found = phase === "found" && !elsewhere;
@@ -107,10 +119,13 @@ function setupSharing(view, request, prettyTitle, formatTime) {
     if (preview) {
       const p = view.player;
       const episode = d || ctx;
-      $("discord-episode").textContent = prettyTitle(episode.slug) + " · S" + String(episode.season).padStart(2, "0") + "E" + String(episode.episode).padStart(2, "0");
+      const number = "S" + String(episode.season).padStart(2, "0") + "E" + String(episode.episode).padStart(2, "0");
+      const title = "Watching " + prettyTitle(episode.slug);
+      $("discord-episode").textContent = title.length > 128 ? title.slice(0, 125).trimEnd() + "..." : title;
       $("discord-position").max = p.duration || 1;
       $("discord-position").value = p.currentTime || 0;
-      $("discord-time").textContent = formatTime(p.currentTime) + " / " + formatTime(p.duration);
+      const phase = d?.phase === "paused" ? "Paused · " : d?.phase === "buffering" ? "Buffering · " : "";
+      $("discord-time").textContent = number + " · " + phase + formatTime(p.currentTime) + " / " + formatTime(p.duration);
     }
     $("discord-start").hidden = Boolean(d);
     $("discord-stop").hidden = !d;
