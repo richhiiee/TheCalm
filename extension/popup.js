@@ -1,10 +1,11 @@
-/* global chrome */
+/* global chrome, setupSharing */
 "use strict";
 
 (() => {
   const $ = (id) => document.getElementById(id);
   const settingsKeys = ["enabled", "skipRecap", "skipIntro", "autoNext"];
   const view = { tabId: null, onSite: false, response: null, player: null, busy: false, editMapping: false };
+  const sharing = setupSharing(view, request, prettyTitle, formatTime);
 
   function formatTime(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0) return "—";
@@ -61,6 +62,7 @@
   function renderContext(response) {
     if (view.response?.context?.slug !== response.context?.slug) view.editMapping = false;
     view.response = response;
+    sharing.render();
     const { context, settings, timings, status, error } = response;
     $("episode-title").textContent = context ? prettyTitle(context.slug) : "Open an episode";
     $("episode-detail").textContent = context
@@ -120,6 +122,7 @@
 
   function renderPlayer(player) {
     view.player = player;
+    sharing.render();
     const hasVideo = Boolean(player?.videoFound);
     const safe = Boolean(player?.safety?.ok);
     const awaitingTimings = !view.response?.timings?.hasData;
@@ -256,11 +259,13 @@
   });
 
   async function initialize() {
-    $("build-version").textContent = `CalmSkip v${chrome.runtime.getManifest?.().version || "0.1.6"}.`;
+    $("build-version").textContent = `CalmSkip v${chrome.runtime.getManifest?.().version || "0.2.1"}.`;
     setBusy(true);
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       view.tabId = tab?.id;
+      view.private = Boolean(tab?.incognito);
+      sharing.refresh();
       let url;
       try { url = new URL(tab?.url); } catch { /* Browser-internal pages are unsupported. */ }
       view.onSite = Boolean(url && /^https?:$/.test(url.protocol) && ["thecalm.site", "www.thecalm.site"].includes(url.hostname));

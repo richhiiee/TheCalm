@@ -3,7 +3,7 @@
 The source stays in GitHub on the **development** branch. A small local updater copies its extension files into your existing Brave installation:
 
 ```text
-C:\Users\richh\Downloads\thecalm-skip
+%USERPROFILE%\Downloads\thecalm-skip
 ```
 
 You keep the same unpacked extension and its settings. You do not load a second copy for each update. A Chrome Web Store developer account is not needed for this development workflow.
@@ -29,7 +29,7 @@ Do not clone into the installed extension folder. The updater deliberately refus
 Close existing TheCalm/player tabs, then run:
 
 ```powershell
-& .\scripts\sync-dev.ps1 -InstallDirectory 'C:\Users\richh\Downloads\thecalm-skip'
+& .\scripts\sync-dev.ps1 -InstallDirectory "$env:USERPROFILE\Downloads\thecalm-skip"
 ```
 
 If PowerShell specifically reports that running scripts is disabled, inspect your policy:
@@ -56,7 +56,7 @@ Keep this command running in a PowerShell window:
 
 ```powershell
 Set-Location "$HOME\source\TheCalm"
-& .\scripts\sync-dev.ps1 -Pull -Watch -InstallDirectory 'C:\Users\richh\Downloads\thecalm-skip'
+& .\scripts\sync-dev.ps1 -Pull -Watch -InstallDirectory "$env:USERPROFILE\Downloads\thecalm-skip"
 ```
 
 It checks GitHub once per minute and local extension files every two seconds. When a tested change is pushed to `development`, it fast-forwards the clean checkout and copies only changed extension files into the installed folder. Its message tells you when to reload Brave. Unchanged files cause no copy, backup, or repeated reload message.
@@ -68,7 +68,7 @@ If an update changes `scripts/sync-dev.ps1` itself, stop and restart the watch c
 For a one-time update instead:
 
 ```powershell
-& .\scripts\sync-dev.ps1 -Pull -InstallDirectory 'C:\Users\richh\Downloads\thecalm-skip'
+& .\scripts\sync-dev.ps1 -Pull -InstallDirectory "$env:USERPROFILE\Downloads\thecalm-skip"
 ```
 
 ## 4. Edit and test locally
@@ -76,7 +76,7 @@ For a one-time update instead:
 While editing the local checkout, omit `-Pull`:
 
 ```powershell
-& .\scripts\sync-dev.ps1 -Watch -InstallDirectory 'C:\Users\richh\Downloads\thecalm-skip'
+& .\scripts\sync-dev.ps1 -Watch -InstallDirectory "$env:USERPROFILE\Downloads\thecalm-skip"
 ```
 
 Local saves then copy to the installed extension folder within about two seconds. Reload the extension and reopen its episode after a set of edits. The updater validates the manifest and local resource references, but it is not a JavaScript test runner.
@@ -90,7 +90,7 @@ To run the repository's automated checks locally, install Node.js 20 or newer an
 Before replacing an installed managed file, the updater backs it up outside the loaded extension directory:
 
 ```text
-C:\Users\richh\Downloads\thecalm-skip-dev-sync\backups\<timestamp>
+%USERPROFILE%\Downloads\thecalm-skip-dev-sync\backups\<timestamp>
 ```
 
 State is kept alongside those backups in `thecalm-skip-dev-sync\state.json`. Unknown files in the installation are left alone. A retired file previously managed by the updater is removed only when it still matches the last deployed hash; modified retired files are preserved with a warning.
@@ -109,7 +109,7 @@ Version 0.1.5 changes the extension’s display name from **TheCalm Skip** to **
 ```powershell
 Set-Location "$HOME\source\TheCalm"
 git pull --ff-only
-& .\scripts\sync-dev.ps1 -Pull -Watch -InstallDirectory 'C:\Users\richh\Downloads\thecalm-skip'
+& .\scripts\sync-dev.ps1 -Pull -Watch -InstallDirectory "$env:USERPROFILE\Downloads\thecalm-skip"
 ```
 
 After the updater reports **Updated CalmSkip 0.1.5**, close TheCalm/player tabs, reload the existing extension in `brave://extensions`, and reopen the episode. The browser should display the new name and mint icon. A refusal from the old watcher does not replace the installed files; pulling and restarting loads the compatible validator.

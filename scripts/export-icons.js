@@ -15,12 +15,14 @@ async function main() {
   });
   try {
     const page = await browser.newPage();
-    const exports = await page.evaluate(async base64 => {
+    const discordOnly = process.argv.includes('--discord-only');
+    const sizes = discordOnly ? [1024] : [16, 32, 48, 128, 512, 1024];
+    const exports = await page.evaluate(async ({ base64, sizes }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
       await image.decode();
       const result = {};
-      for (const size of [16, 32, 48, 128, 512]) {
+      for (const size of sizes) {
         const canvas = document.createElement('canvas');
         canvas.width = size; canvas.height = size;
         const context = canvas.getContext('2d');
@@ -30,13 +32,13 @@ async function main() {
         result[size] = canvas.toDataURL('image/png').split(',')[1];
       }
       return result;
-    }, source.toString('base64'));
+    }, { base64: source.toString('base64'), sizes });
     for (const [size, base64] of Object.entries(exports)) {
-      const folder = Number(size) === 512 ? 'docs/store/assets' : 'extension/icons';
+      const folder = Number(size) >= 512 ? 'docs/store/assets' : 'extension/icons';
       await fs.writeFile(path.join(root, folder, `icon-${size}.png`), Buffer.from(base64, 'base64'));
     }
-    await fs.copyFile(path.join(root, 'extension/icons/icon-128.png'), path.join(root, 'docs/store/assets/icon-128.png'));
-    console.log('Exported CalmSkip toolbar, extension, and store PNG icons.');
+    if (!discordOnly) await fs.copyFile(path.join(root, 'extension/icons/icon-128.png'), path.join(root, 'docs/store/assets/icon-128.png'));
+    console.log('Exported CalmSkip icons at ' + sizes.join(', ') + ' px.');
   } finally { await browser.close(); }
 }
 

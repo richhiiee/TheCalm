@@ -41,33 +41,17 @@ All visibility options still undergo Google's review. Do not expect an unlisted 
 
 Brave supports installing Chrome Web Store extensions through the listing's **Add to Brave** button. Once the store version is installed, disable the unpacked development copy when using the store version so two copies do not operate on the same player.
 
-## Update the existing listing to 0.1.6
+## Updating the existing item to 0.2.1
 
-[CalmSkip is public](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) at **v0.1.5**. Version **0.1.6** adds automatic series identification beyond Prison Break, show-match selection and correction, and clearer missing-timestamp status. A GitHub push or local sync does not update the store: upload the new ZIP to the **existing item**, then submit that update for review.
+Keep the [existing CalmSkip item](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) and its installation ID. Version 0.2.1 adds optional tab capture, an offscreen document and native messaging. The Windows helper has a separate installation and update lifecycle.
 
-Stop an existing watcher with **Ctrl+C** before pulling. In the Windows `development` checkout, create the upload ZIP using PowerShell; Node.js and Python are unnecessary for this step:
+Before a release, test on physical hardware, verify the built-in [CalmSkip app and icon](SHARING.md#shared-discord-identity) using a consenting test account and review the [permission and data disclosures](store/SUBMISSION.md) and [single-purpose guidance](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines-faq). Provide a trusted Windows helper download with corresponding source and notices. Update the public privacy policy and verify the actual listing and helper links before referring users to them. A local build or Git push does not change existing store installations.
 
-```powershell
-Set-Location "$HOME\source\TheCalm"
-git pull --ff-only
-Get-Content .\extension\manifest.json | ConvertFrom-Json | Select-Object name, version
-Compress-Archive -Path .\extension\* -DestinationPath "$HOME\Downloads\CalmSkip-0.1.6.zip" -Force
-```
-
-Confirm the version output is **0.1.6**. The ZIP must contain `manifest.json` at its root, alongside the extension scripts and `icons` folder.
-
-1. Open the [existing CalmSkip dashboard item](https://chrome.google.com/webstore/devconsole/ab89a478-5b96-48cb-a4d0-1d83c227760c/ffikdfibljniiabnkgpihdpdhheammlo/edit/package).
-2. Under **Package**, choose **Upload new package**, select **CalmSkip-0.1.6.zip** from Downloads, and confirm the draft package version.
-3. Refresh the listing description and screenshots from the files below. In **Privacy**, update the `storage` and IntroDB host explanations to include the title lookup and local show-match cache, using [the submission fields](store/SUBMISSION.md). The data categories, privacy policy URL, and **No remote code** answer remain the same. Version 0.1.6 adds no permissions or hosts.
-4. Retain working private reviewer access instructions and the **Public** distribution setting. Save the draft, then choose **Submit for review**. Leave automatic publication after approval enabled if you want the update released as soon as Google approves it.
-
-The public 0.1.5 listing stays available while Google reviews the update. After 0.1.6 is published, store-installed copies receive it through the browser's normal extension updater; unpacked copies still need their usual sync and reload. Uploading to this existing item preserves its listing URL and users.
-
-The cloud tools cannot operate the signed-in developer dashboard. Preparing this package does not upload, submit, or publish 0.1.6.
+Use the [Windows build instructions](SHARING.md#build-and-test). Inspect `dist/thecalm-skip.zip` for an extension-only package with `manifest.json` at its root. The separate Windows ZIP includes executables and is for local installation. If releasing a tested revision, use **Package → Upload new package** in the existing item, review the draft and follow the current reviewer instructions. The [Windows helper download](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1) contains the separate store-only installer, documentation and sender source.
 
 ## Listing assets and reviewer access
 
-The release is **public and searchable**. It includes the original mint/teal skip icon and the actual extension interface in clearly labeled demonstration screenshots. These assets do not claim that the demonstration video is a playable episode from TheCalm.
+CalmSkip includes the original mint/teal skip icon and the actual extension interface in clearly labeled demonstration screenshots. These assets do not claim that the demonstration video is a playable episode from TheCalm.
 
 Complete the listing with these files from the checkout:
 
@@ -75,8 +59,8 @@ Complete the listing with these files from the checkout:
 | --- | --- |
 | Name and descriptions | [store/LISTING.md](store/LISTING.md) |
 | Store icon | `docs/store/assets/icon-128.png` |
-| Screenshots, 1280×800 | `docs/store/assets/screenshot-01-automatic-skip.png` and `screenshot-02-next-episode.png` |
-| Privacy policy URL | `https://github.com/richhiiee/TheCalm/blob/development/docs/store/PRIVACY.md` |
+| Screenshots, 1280×800 | Four `screenshot-*.png` files in `docs/store/assets/` |
+| Privacy policy URL | `https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.1/docs/store/PRIVACY.md` |
 | Single purpose, permission reasons, data disclosures, review steps | [store/SUBMISSION.md](store/SUBMISSION.md) |
 | Visibility | **Public** |
 

@@ -21,7 +21,7 @@ h1, h2, p, dl { margin: 0; }
 h1 { font-size: 17px; font-weight: 650; letter-spacing: -.4px; }
 h2 { font-size: 19px; line-height: 1.35; letter-spacing: -.35px; overflow-wrap: anywhere; }
 .brand-row, .brand, .toggle-row, .player-heading, .input-row, .action-row { display: flex; align-items: center; }
-.brand-row { gap: 8px; justify-content: space-between; margin-bottom: 21px; }
+.brand-row { gap: 8px; justify-content: space-between; margin-bottom: 16px; }
 .brand { gap: 9px; }
 .brand-mark { flex: 0 0 35px; width: 35px; height: 35px; border: 1px solid #3b6d68; border-radius: 10px; color: var(--teal); background: #173c3a; }
 .brand-mark img { display: block; width: 100%; height: 100%; }
@@ -92,6 +92,36 @@ textarea { min-height: 72px; resize: vertical; font: 10px/1.5 ui-monospace, SFMo
 .feedback { font-size: 11px; line-height: 1.5; margin-top: 12px; color: var(--teal); overflow-wrap: anywhere; }
 .feedback:empty { display: none; }
 .feedback.error { color: #ffc8aa; }
+.sharing { margin-bottom: 12px; }
+.share-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-tabs button { display: flex; align-items: center; gap: 7px; background: #162635; border: 1px solid #354958; border-radius: 10px; min-height: 40px; padding: 7px 10px; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+.share-tabs svg { width: 18px; height: 18px; fill: none; stroke: var(--teal); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+#discord-tab svg { stroke: #b6bbff; }
+.share-tabs button:hover, .share-tabs button[aria-expanded="true"] { background: #1b343c; border-color: #55968d; }
+.share-badge { margin-left: auto; color: var(--muted); font-size: 10px; font-weight: 500; }
+.share-badge.active { color: var(--teal); }
+.share-pane { margin-top: 8px; padding: 14px; background: var(--surface); border: 1px solid #38515c; border-radius: 12px; }
+.share-pane h2 { font-size: 14px; margin-bottom: 6px; }
+.share-pane .field-label { margin-top: 11px; font-size: 11px; }
+.share-pane details { font-size: 11px; line-height: 1.5; color: var(--muted); }
+.share-pane details { padding-top: 11px; border-top: 1px solid var(--line); margin-top: 12px; }
+.share-pane summary { cursor: pointer; }
+.share-pane details p { margin: 6px 0; }
+#helper-info a { color: var(--teal); text-underline-offset: 3px; }
+#helper-info a:hover, #helper-info a:focus-visible { color: var(--focus); }
+#helper-id { user-select: all; color: var(--text); }
+#tv-code { padding: 8px; background: #0c1721; color: var(--text); border: 1px solid #405562; min-width: 0; flex: 1; border-radius: 6px; }
+.share-message { font-size: 11px; line-height: 1.5; color: var(--teal); margin-top: 9px; overflow-wrap: anywhere; }
+.share-message:empty { display: none; }
+.share-message.error { color: #ffd2b5; }
+.presence-preview { display: flex; align-items: center; gap: 12px; padding: 12px; background: #0c1622; border-radius: 9px; margin-top: 11px; }
+.presence-preview div { flex: 1; }
+.presence-preview .eyebrow { color: #b6bbff; margin-bottom: 4px; font-size: 9px; letter-spacing: 1px; }
+#discord-episode { display: block; font-size: 12px; overflow-wrap: anywhere; }
+#discord-time { font-variant-numeric: tabular-nums; font-size: 11px; color: #bccbd8; }
+#discord-position { display: block; appearance: none; background: #344453; border: 0; width: 100%; height: 4px; margin: 8px 0 4px; border-radius: 4px; overflow: hidden; }
+#discord-position::-webkit-progress-bar { background: #344453; }
+#discord-position::-webkit-progress-value { background: var(--teal); }
 footer { margin-top: 17px; color: #7f96a6; font-size: 9px; line-height: 1.6; text-align: center; }
 footer a { color: var(--teal); text-underline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

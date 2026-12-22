@@ -1,10 +1,10 @@
 # CalmSkip submission fields and review instructions
 
-These fields accompany the **0.1.6 update** ZIP, icon, screenshots, [listing copy](LISTING.md), and [privacy policy](PRIVACY.md). The existing public store version is 0.1.5; preparing these files does not upload or submit its update.
+Use the [listing copy](LISTING.md), [privacy policy](PRIVACY.md) and [Windows helper release](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1) for CalmSkip 0.2.1.
 
 ## Privacy practices: single purpose
 
-Automatically skip supported recaps and intros and advance at credits on TheCalm using IntroDB community episode timestamps, with visible Undo, Cancel, and feature controls.
+Control a TheCalm episode during playback. This includes optional intro and recap skips, advancing at credits, mirroring the selected episode tab to an AirPlay display and sharing the current playback position on Discord.
 
 ## Permission justifications
 
@@ -12,16 +12,19 @@ Use the fields corresponding to the final release manifest. These descriptions c
 
 | Permission or host | Paste-ready justification |
 | --- | --- |
-| `storage` | Save the user's skip preferences, show-to-IMDb mappings, and bounded local timestamp and automatic series-identification caches. Browser-session storage also keeps verified player frame associations so connected players survive background-worker suspension. These records are not synced to a developer server. |
+| `storage` | Save the user's skip preferences, show-to-IMDb mappings and bounded local timing and identification caches. Browser-session storage also keeps verified player frame associations so connected players survive background-worker suspension. These records are not synced to a developer server. |
 | `scripting` | Run the extension's packaged player controller and frame verification code inside an embedded video player after the user grants access to that host. This is necessary to read the HTML video's current time and perform the selected skip or Undo. No executable code is downloaded. |
 | `webNavigation` | Identify the frame/document hierarchy within a TheCalm episode tab and reconnect an already granted player when its document loads or redirects. Navigation events outside the supported episode context are discarded, rather than recorded as browsing history. |
 | `https://thecalm.site/*` and `https://www.thecalm.site/*` | Identify the current show, season, and episode; read primary metadata and visible player frames; display skip controls and confirmations; and follow the site's actual next-episode link. The extension can read a same-origin show/season page to resolve an episode chooser. |
 | `https://api.introdb.app/*` | Request community intro, recap, and credit timestamps using the current IMDb series ID, season, and episode. When no series ID is available, search metadata using the show title derived from its URL. Requests omit cookies and the page referrer; full page/player URLs are not sent. |
 | Optional `https://*/*` | TheCalm embeds players on different HTTPS hosts, so their names cannot all be declared in advance. The extension requests access only to the particular player origin selected by the user with Connect player. It verifies the player belongs to the visible TheCalm embed before controlling it. It does not request access to every HTTPS site or operate those controls in unrelated tabs. |
+| Optional `nativeMessaging` | Connect on demand to the separately installed local Windows helper. It discovers AirPlay displays and sends the selected tab to the chosen one, or sends the requested playback activity to Discord desktop over local RPC. |
+| Optional `tabCapture` | Capture the selected TheCalm tab's video and supported audio after the user selects a TV and chooses Cast this tab. Display the captured tab on that receiver without exposing player links or capturing other tabs or the desktop. |
+| Optional `offscreen` | Keep the tab video encoder and audio worklet running while the popup is closed. Close the offscreen document when casting stops. |
 
 ### Remote code
 
-Answer **No** to using remotely hosted executable code. The player controller, background worker, popup, and frame verification functions are packaged in the extension. IntroDB supplies validated timestamps and series-identification JSON, not executable code. Reading a TheCalm episode catalog supplies links, not code to evaluate.
+Answer **No** to using remotely hosted executable code. The player controller, worker, popup, frame verification and capture scripts are packaged in the extension. A separately installed native helper and sender handle the optional integrations. The extension never downloads either executable. IntroDB supplies validated timestamps and series-identification JSON, not executable code. Reading a TheCalm episode catalog supplies links, not code to evaluate.
 
 ## Data usage disclosures
 
@@ -32,17 +35,19 @@ Based on the current implementation, disclose these relevant categories using th
 | Category | What CalmSkip handles |
 | --- | --- |
 | Web history / browsing activity | The current TheCalm episode address and connected player addresses are processed to identify the supported episode and frames. IMDb series ID, season, and episode, or a show title when identification is needed, are sent to IntroDB for the requested feature. No general browsing-history log is created. |
-| Website content | Primary show/episode metadata, episode links, embedded player elements, video properties, timestamps, and series search results are read to operate the player. Video/audio content is not recorded or uploaded. |
-| User activity | Current playback position and play/pause/seek state, together with the user's extension controls, are used to decide and undo skips. There is no general click, keyboard, or advertising analytics logging. |
+| Website content | Primary show/episode metadata, episode links, embedded player elements, video properties, timestamps, and series search results are read to operate the player. With opt-in AirPlay, the visible contents and audio of this tab are transmitted through the local helper to the chosen receiver. There is no recording. |
+| User activity | Current playback position and play/pause/seek state, together with the user's extension controls, are used to decide and undo skips. For opt-in Discord presence, the show, episode, position, duration and timing are shared through Discord desktop using the built-in public CalmSkip ID. The user controls both sharing features. |
+| Authentication information | The optional AirPlay flow can prompt for a receiver PIN or AirPlay password. It goes to the local sender for pairing. The entered code is temporary. The sender may save a pairing record in Windows Credential Manager. |
+| Location | Find TVs processes the names, IP addresses and identifiers of nearby AirPlay displays on the local network. The extension does not request GPS coordinates. |
 
-The implementation does not read names, contact details, payment/health information, passwords, authentication cookies, private communications, or geolocation. Browser-managed same-origin cookies attached to a normal TheCalm request are not read or exported by the extension. IntroDB can receive ordinary network information such as IP addresses; that disclosure appears in the privacy policy, without claiming that CalmSkip reads geolocation.
+CalmSkip has no developer-operated collection server. No Discord bot token or account credentials are required. Normal TheCalm requests can use browser-managed cookies and IntroDB receives normal network metadata.
 
-The three limited-use certifications are consistent with this release: no sale or unrelated transfer of user data; use only for the extension's stated purpose; no creditworthiness or lending use. Verify the dashboard's actual wording against the final release before certifying.
+Review the final implementation and actual dashboard language before certifying any limited-use declarations.
 
 Privacy policy URL after this file is pushed to the public repository:
 
 ```text
-https://github.com/richhiiee/TheCalm/blob/development/docs/store/PRIVACY.md
+https://github.com/richhiiee/TheCalm/blob/calmskip-v0.2.1/docs/store/PRIVACY.md
 ```
 
 ## Reviewer test instructions
@@ -62,14 +67,17 @@ Paste and complete the following private test instructions:
 7. Near 42:57, the credit marker should start a three-second next-episode countdown. Cancel keeps the episode open. Without cancellation, the extension follows a verified next-episode link, including through an episode chooser when supported. This intentionally can skip post-credit scenes.
 8. Turn Automatic skipping off to check manual controls. Turn individual feature switches off to verify they are respected. Reloading preserves the chosen settings and granted host access.
 9. An episode without usable timestamp data should keep playing without fabricated skip ranges. Community timing and availability can change; the privacy policy and listing explain these limits.
-10. For the 0.1.6 identification update, open `https://thecalm.site/shows/better-call-saul/season-1/episode-1?pl=0`. With usable IntroDB data, it should identify IMDb `tt3032476` without a manual mapping. Playing from about 6:05 should skip to 6:15 using the saved public fixture's intro range; there is no recap marker for this example. Ambiguous series can be chosen in the popup, and **Change show** allows a mapping correction. See [checked examples](../OTHER_SHOWS.md) for coverage limits.
+10. To check automatic series identification, open `https://thecalm.site/shows/better-call-saul/season-1/episode-1?pl=0`. With usable IntroDB data, it should identify IMDb `tt3032476` without a manual mapping. Playing from about 6:05 should skip to 6:15 using the saved public fixture's intro range; there is no recap marker for this example. Ambiguous series can be chosen in the popup, and **Change show** allows a mapping correction. See [checked examples](../OTHER_SHOWS.md) for coverage limits.
+
+11. Confirm no sharing starts with the popup closed on a fresh installation. Grant or decline each optional permission from the popup. Skipping should work with the helper absent.
+12. Follow the [Windows guide](../SHARING.md) with an authorized test receiver and Discord test account. Check device selection, PIN entry, stopping, seeking, pausing, automatic episode updates and leaving the series. Confirm that sharing does not prompt for a developer account or application ID. Test only with media you can share.
 
 For an API outage only, the popup's Import an IntroDB response accepts the matching public response saved in `tests/fixtures/prison-break-s01e21.json`. This imports timestamp JSON, not video or executable code. A matching import is not a substitute for a playable TheCalm episode.
 
 ## Distribution and final submission
 
 - Visibility: **Public**, as requested by the publisher.
-- For 0.1.6, use **Package → Upload new package** on the existing CalmSkip item, rather than creating another item. Update the `storage` and IntroDB host explanations above; there are no added permissions, hosts, or data categories.
+- Recheck all data categories and optional permissions. If submitting, update the existing CalmSkip item and use the extension-only ZIP.
 - Upload the release ZIP containing `manifest.json` at its root; do not upload a ZIP containing the whole repository or a nested ZIP.
 - Upload the 128×128 extension icon and at least one screenshot at the dimensions required by the dashboard. Keep screenshots consistent with the released UI.
 - Complete the publisher/account contact verification, privacy fields, and private reviewer access instructions.

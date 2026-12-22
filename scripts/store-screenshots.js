@@ -44,8 +44,8 @@ function presentation() {
     .synthetic-scene:before{content:"";position:absolute;width:580px;height:580px;border:1px solid #72c5ad22;border-radius:50%;transform:translate(200px,100px);box-shadow:0 0 0 65px #82cbb809,0 0 0 130px #82cbb805}
     .scene-label{z-index:1;text-align:center}.scene-label strong{display:block;font-size:24px;letter-spacing:-.5px;color:#c1dbd1}.scene-label small{display:block;margin-top:7px;font-size:13px;color:#8eafa2}
     .sample-label{position:absolute;left:22px;top:18px;font-size:11px;color:#a6c8ba;letter-spacing:1.7px;text-transform:uppercase}
-    .popup-shell{position:absolute;left:904px;top:28px;width:360px;height:830px;transform:scale(.89);transform-origin:top left;border:1px solid #3e5a55;border-radius:18px;overflow:hidden;box-shadow:0 16px 70px #0008;background:#0c1520}
-    iframe{border:0;width:360px;height:830px;display:block}.footnote{position:absolute;left:58px;top:753px;margin:0;color:#829f93;font-size:12px}.next{display:none}
+    .popup-shell{position:absolute;left:912px;top:28px;width:362px;height:900px;transform:scale(.82);transform-origin:top left;border:1px solid #3e5a55;border-radius:18px;overflow:hidden;box-shadow:0 16px 70px #0008;background:#0c1520}
+    iframe{border:0;width:360px;height:900px;display:block}.footnote{position:absolute;left:58px;top:753px;margin:0;color:#829f93;font-size:12px}.next{display:none}
   </style></head><body>
   <div class="brand"><img src="/assets/icon-128.png" alt="">CalmSkip <span class="pill">For thecalm.site</span></div>
   <h1 id="headline">Skip the recap.<br><span>Keep the story.</span></h1>
@@ -112,7 +112,7 @@ async function main() {
     });
     await context.route('https://extension.calmskip.test/**', async route => {
       const name = new URL(route.request().url()).pathname.slice(1);
-      if (!/^(?:popup\.(?:html|css|js)|icons\/icon-\d+\.png)$/.test(name)) return route.abort();
+      if (!/^(?:popup\.(?:html|css|js)|popup-sharing\.js|icons\/icon-\d+\.png)$/.test(name)) return route.abort();
       return route.fulfill({ contentType: name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : name.endsWith('.png') ? 'image/png' : 'application/javascript', body: await fs.readFile(path.join(EXTENSION, name)) });
     });
     await context.exposeBinding('__calmBridge', async (source, request) => {
@@ -151,8 +151,40 @@ async function main() {
     await page.locator('#popup-preview').evaluate(iframe => { iframe.src = iframe.src; });
     await popup.locator('#player-time').filter({ hasText: '42:57' }).waitFor();
     await page.screenshot({ path: path.join(OUTPUT, 'screenshot-02-next-episode.png') });
+
+    // Preview the real opt-in controls, leaving both external sessions off.
+    await page.locator('video').evaluate(video => { video.pause(); video.currentTime = 754; });
+    await page.locator('#popup-preview').evaluate(iframe => { iframe.src = iframe.src; });
+    await popup.locator('#player-time').filter({ hasText: '12:34' }).waitFor();
+    await page.locator('#thecalm-skip-overlay').locator('section').waitFor({ state: 'hidden' });
+    const fit = async selector => {
+      const height = await popup.locator(selector).evaluate(el => Math.ceil(el.getBoundingClientRect().bottom) + 10);
+      await page.locator('.popup-shell').evaluate((el, h) => {
+        el.style.height = h + 'px';
+        el.style.top = Math.round((800 - h) / 2) + 'px';
+      }, height);
+    };
+    await page.evaluate(() => {
+      document.querySelector('.popup-shell').style.cssText = 'left:885px;top:50px;transform:none;height:700px';
+      document.querySelector('#headline').innerHTML = 'Watch on<br><span>Apple TV.</span>';
+      document.querySelector('#description').innerHTML = 'Mirror your episode tab and its audio with AirPlay.<br>Requires the Windows helper and a compatible display.';
+      document.querySelector('.footnote').textContent = 'Setup preview using synthetic media. The TV receives the selected tab, including visible controls.';
+    });
+    await popup.locator('#tv-tab').click();
+    await popup.locator('#tv-find:enabled').waitFor();
+    await fit('.episode-card');
+    await page.screenshot({ path: path.join(OUTPUT, 'screenshot-03-airplay.png') });
+    await page.evaluate(() => {
+      document.querySelector('#headline').innerHTML = 'Share your<br><span>progress.</span>';
+      document.querySelector('#description').innerHTML = 'Show the series, episode and time on Discord.<br>Requires the Windows helper and Discord desktop.';
+      document.querySelector('.footnote').textContent = 'Setup preview using synthetic media. Nothing is posted until you choose Share on Discord.';
+    });
+    await popup.locator('#discord-tab').click();
+    await popup.locator('#discord-time').filter({ hasText: '12:34' }).waitFor();
+    await fit('#share-pane');
+    await page.screenshot({ path: path.join(OUTPUT, 'screenshot-04-discord.png') });
     if (errors.length) throw new Error(errors.join('\n'));
-    console.log('Created two 1280 × 800 screenshots of the production UI in docs/store/assets.');
+    console.log('Created four 1280 × 800 screenshots of the production UI in docs/store/assets.');
   } finally { await context.close(); await browser.close(); delete globalThis.CalmPlayers; }
 }
 

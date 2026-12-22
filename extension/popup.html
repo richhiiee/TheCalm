@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CalmSkip</title>
     <link rel="stylesheet" href="popup.css">
+    <script src="popup-sharing.js" defer></script>
     <script src="popup.js" defer></script>
   </head>
   <body>
@@ -18,6 +19,65 @@
         </div>
         <span id="mode" class="pill">Auto enabled</span>
       </header>
+
+      <section class="sharing" aria-label="Watch and share">
+        <div class="share-tabs">
+          <button type="button" id="tv-tab" aria-expanded="false" aria-controls="tv-pane">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H3V4h18v13h-2M6 21l6-7 6 7Z"/></svg>
+            <span>AirPlay</span><span id="tv-badge" class="share-badge">Off</span>
+          </button>
+          <button type="button" id="discord-tab" aria-expanded="false" aria-controls="discord-pane">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a4 4 0 0 1-4 4h-6l-5 3v-4a4 4 0 0 1-2-3V8a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4ZM8 10v2m7-2v2"/></svg>
+            <span>Discord</span><span id="discord-badge" class="share-badge">Off</span>
+          </button>
+        </div>
+        <div class="share-pane" id="share-pane" hidden>
+          <div id="tv-pane" hidden>
+            <h2>Watch on Apple TV</h2>
+            <p class="muted" id="tv-about">Mirror this episode tab, including its controls and audio, to a nearby AirPlay display. Put the video in fullscreen for the best fit.</p>
+            <div id="tv-selection" hidden>
+              <label class="field-label" for="tv-list">Choose a display on your network</label>
+              <select id="tv-list"></select>
+            </div>
+            <form id="tv-pair" hidden>
+              <label class="field-label" for="tv-code">Code on your TV or its AirPlay password</label>
+              <div class="input-row">
+                <input id="tv-code" type="password" autocomplete="off" maxlength="128" required>
+                <button class="button button-primary" id="tv-submit" type="submit">Pair</button>
+              </div>
+            </form>
+            <p id="tv-message" role="status" class="share-message"></p>
+            <div class="action-row">
+              <button id="tv-find" type="button" class="button button-primary">Find TVs</button>
+              <button id="tv-start" type="button" class="button button-primary" hidden>Cast this tab</button>
+              <button id="tv-stop" type="button" class="button" hidden>Stop casting</button>
+            </div>
+          </div>
+          <div id="discord-pane" hidden>
+            <h2>Discord Rich Presence</h2>
+            <p class="muted">Share this show, episode and progress on your Discord profile. Sharing follows this series in this tab until you stop or leave.</p>
+            <div class="presence-preview" id="discord-preview" hidden>
+              <img src="icons/icon-48.png" width="34" height="34" alt="">
+              <div><span class="eyebrow">WATCHING CALMSKIP</span>
+                <strong id="discord-episode"></strong>
+                <progress id="discord-position" aria-label="Episode progress"></progress>
+                <span id="discord-time"></span>
+              </div>
+            </div>
+            <p id="discord-message" role="status" class="share-message"></p>
+            <div class="action-row">
+              <button id="discord-start" type="button" class="button button-primary">Share on Discord</button>
+              <button id="discord-stop" type="button" class="button" hidden>Stop sharing</button>
+            </div>
+          </div>
+          <details id="helper-info">
+            <summary>Windows helper setup</summary>
+            <p><a href="https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1" target="_blank" rel="noopener noreferrer">Get the Windows x64 helper</a> for AirPlay and Discord. The helper is optional and unsigned.</p>
+            <p>Extract the ZIP to a folder you’ll keep. Run <strong>Install.cmd</strong> in Windows helper, press Enter and reopen CalmSkip.</p>
+            <div id="helper-unpacked"><p>For a custom unpacked build, use its installer with this ID</p><code id="helper-id"></code></div>
+          </details>
+        </div>
+      </section>
 
       <section class="episode-card" aria-labelledby="episode-title">
         <span class="eyebrow">NOW WATCHING</span>
@@ -52,7 +112,7 @@
           <label class="field-label" for="player-origin">Embedded player</label>
           <select id="player-origin"></select>
           <button id="connect" class="button button-primary" type="button">Connect embedded player</button>
-          <p class="help">Brave will ask for access to this player’s website.</p>
+          <p class="help">Your browser will ask for access to this player’s website.</p>
         </div>
       </section>
 
@@ -86,7 +146,7 @@
       </details>
 
       <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-      <footer><span id="build-version"></span> Settings and imported timings stay in your browser. Episode lookups go to IntroDB. <a href="https://github.com/richhiiee/TheCalm/blob/development/docs/store/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy</a></footer>
+      <footer><span id="build-version"></span> Episode lookups go to IntroDB. AirPlay and Discord start only when you choose to share. <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></footer>
     </main>
   </body>
 </html>

@@ -114,6 +114,8 @@ test('content, popup and background integration with real browser media', { time
   const storage = {};
   const sessionStorage = {};
   const permissions = new Set();
+  const optional = new Set(), requests = [];
+  let grantOptional = false, incognito = false;
   const tabUpdated = [];
   const navigationCompleted = [];
   const providerResponses = new Map();
@@ -167,7 +169,7 @@ test('content, popup and background integration with real browser media', { time
       async remove(keys) { for (const key of typeof keys === 'string' ? [keys] : keys) delete sessionStorage[key]; }
     } },
     tabs: {
-      async get(id) { assert.equal(id, 1); return { id: 1, url: page.url() }; },
+      async get(id) { assert.equal(id, 1); return { id: 1, url: page.url(), active: true, incognito }; },
       async query() { return [{ id: 1, url: page.url() }]; },
       async sendMessage(id, message, options = {}) {
         assert.equal(id, 1);
@@ -180,7 +182,9 @@ test('content, popup and background integration with real browser media', { time
       onRemoved: noopEvent,
       onUpdated: { addListener(listener) { tabUpdated.push(listener); } }
     },
-    permissions: { async contains(request) { return request.origins.every(origin => permissions.has(origin)); } },
+    permissions: { async contains({ origins = [], permissions: required = [] }) {
+      return origins.every(origin => permissions.has(origin)) && required.every(p => optional.has(p));
+    } },
     webNavigation: {
       async getAllFrames() {
         return page.frames().map(frame => ({ frameId: frameId(frame), documentId: documentId(frame), parentFrameId: frame.parentFrame() ? frameId(frame.parentFrame()) : -1, url: frame.url() }));
@@ -288,7 +292,7 @@ test('content, popup and background integration with real browser media', { time
     await context.route('https://ads.thecalm-fixture.test/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body>Unrelated ad frame</body></html>' }));
     await context.route('https://extension.thecalm-fixture.test/**', async route => {
       const filename = new URL(route.request().url()).pathname.replace(/^\/+/, '');
-      if (!['popup.html', 'popup.css', 'popup.js', 'shared.js', ...[16, 32, 48, 128].map(size => `icons/icon-${size}.png`)].includes(filename)) return route.abort();
+      if (!['popup.html', 'popup.css', 'popup.js', 'popup-sharing.js', 'shared.js', ...[16, 32, 48, 128].map(size => `icons/icon-${size}.png`)].includes(filename)) return route.abort();
       await route.fulfill({ contentType: filename.endsWith('.png') ? 'image/png' : filename.endsWith('.html') ? 'text/html' : filename.endsWith('.css') ? 'text/css' : 'application/javascript', body: await fs.readFile(path.join(EXTENSION, filename)) });
     });
     await context.exposeBinding('__calmBridge', async (source, request) => {
@@ -299,10 +303,15 @@ test('content, popup and background integration with real browser media', { time
         await Promise.all(navigationCompleted.map(listener => listener({ tabId: 1, frameId: frameId(source.frame), documentId: documentId(source.frame), url: source.frame.url() })));
         return;
       }
-      if (request.type === '__TEST_QUERY_TABS') return [{ id: 1, url: page.url() }];
+      if (request.type === '__TEST_QUERY_TABS') return [{ id: 1, url: page.url(), incognito }];
       if (request.type === '__TEST_TAB_MESSAGE') return chromeApi.tabs.sendMessage(request.tabId, request.message, request.options);
       if (request.type === '__TEST_HAS_PERMISSION') return chromeApi.permissions.contains(request.request);
       if (request.type === '__TEST_GRANT_PERMISSION') {
+        if (request.request.permissions) {
+          requests.push(request.request.permissions);
+          if (grantOptional) for (const p of request.request.permissions) optional.add(p);
+          return grantOptional;
+        }
         for (const origin of request.request.origins) permissions.add(origin);
         return true;
       }
@@ -374,6 +383,59 @@ test('content, popup and background integration with real browser media', { time
       await seek(0.1); await delay(400);
       assert.ok(await currentTime() < 3, 'explicitly paused automatic skipping must not skip the recap');
       await until(async () => (await playerStatus()).safety.ok, 'matching duration check');
+    });
+
+    await t.test('sharing is opt-in, previews the player and handles permission denial and a missing helper', async () => {
+      const popup = await context.newPage();
+      popup.on('pageerror', error => errors.push(error.message));
+      const label = (selector, text) => popup.locator(selector).filter({ hasText: text }).waitFor({ timeout: 5000 });
+      try {
+        await popup.goto(POPUP_URL);
+        await popup.locator('#discord-tab').click();
+        await label('#discord-episode', 'Prison Break · S01E18');
+        await label('#discord-time', '43:59');
+        assert.equal(await popup.locator('#discord-position').evaluate(el => el.max), 2639);
+        assert.deepEqual(requests, []);
+        assert.equal(await popup.locator('#discord-pane input').count(), 0, 'the shared app needs no ID or secret');
+        await popup.locator('#discord-start').click();
+        await label('#discord-message', 'Access declined');
+        assert.deepEqual(requests, [['nativeMessaging']]);
+        await popup.locator('#tv-tab').click();
+        await label('#tv-find:enabled', 'Enable AirPlay');
+        await popup.locator('#tv-find').click();
+        await label('#tv-message', 'Access declined');
+        assert.deepEqual(requests[1], ['nativeMessaging', 'tabCapture', 'offscreen']);
+        assert.equal(optional.size, 0);
+        grantOptional = true;
+        await popup.locator('#tv-find').click();
+        await label('#tv-message', 'Close this popup');
+        await popup.reload();
+        await popup.locator('#tv-tab').click();
+        await label('#tv-find:enabled', 'Find TVs');
+        await popup.locator('#tv-find').click();
+        await label('#tv-message', 'Windows helper unavailable');
+        assert.ok(await popup.locator('#helper-info').evaluate(el => el.open));
+        const download = popup.locator('#helper-info a');
+        assert.equal(await download.getAttribute('href'), 'https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1');
+        assert.equal(await download.getAttribute('rel'), 'noopener noreferrer');
+        assert.match(await popup.locator('#helper-info').innerText(), /optional and unsigned/);
+        await popup.locator('#discord-tab').click();
+        assert.doesNotMatch(await popup.locator('#discord-pane').innerText(), /Developer Portal|Application ID/);
+        await popup.locator('#discord-start').click();
+        await label('#discord-message', 'Windows helper unavailable');
+        assert.equal(requests.length, 3, 'do not request existing permissions again');
+        incognito = true;
+        await popup.reload();
+        await popup.locator('#tv-tab').click();
+        await label('#tv-find:disabled', 'Find TVs');
+        await popup.locator('#discord-tab').click();
+        assert.ok(await popup.locator('#discord-start').isDisabled());
+      } finally {
+        optional.clear();
+        incognito = grantOptional = false;
+        await popup.close();
+        await page.bringToFront();
+      }
     });
 
     await t.test('popup displays the imported timings and enables automatic mode', async () => {
@@ -1003,6 +1065,9 @@ test('content, popup and background integration with real browser media', { time
         await until(async () => (await popup.locator('#episode-title').innerText()) === 'The Simpsons', 'Simpsons popup title');
         assert.match(await popup.locator('#status').innerText(), /no.*timing/i);
         assert.equal(await popup.locator('#mapping-area').isVisible(), false, 'a known series should not ask for a manual IMDb ID just because timing coverage is missing');
+        await popup.locator('#discord-tab').click();
+        await popup.locator('#discord-episode').filter({ hasText: 'The Simpsons · S13E03' }).waitFor({ timeout: 4000 });
+        assert.ok(await popup.locator('#discord-start').isEnabled(), 'presence needs playback, independent of skip coverage');
       } finally { await popup.close(); await page.bringToFront(); }
     });
 

@@ -1,14 +1,19 @@
 # CalmSkip
 
-A Brave-compatible browser extension that uses [IntroDB](https://introdb.app) community timestamps to skip recaps and intros on **thecalm.site**, and move to the next episode at the credits. It runs in your browser and needs no Netflix account, API key, or backend server.
+CalmSkip uses [IntroDB](https://introdb.app) community timestamps to skip recaps and intros on **thecalm.site** and to advance at credits. Skipping runs in the browser. The optional Windows helper adds two optional ways to watch and share the same episode.
+
+- **AirPlay** mirrors a selected episode tab, including controls, captions and supported tab audio, to an Apple TV or compatible AirPlay display. The player stays in the browser, so skipping and Undo still work.
+- **Discord Rich Presence** shows the series, season, episode and elapsed/total time. Pausing freezes the clock. Skipping, seeking and episode changes update it.
+
+Both start off. The shared CalmSkip Discord application is built in. Open Discord desktop, start an episode and select **Discord → Share on Discord** in the popup. No developer setup, separate app or bot authorization is needed. See the **[Windows setup and testing guide](docs/SHARING.md)** for helper installation and device requirements.
 
 For development updates without manually replacing ZIPs, see [Windows development setup](docs/DEVELOPMENT_WINDOWS.md). It syncs a local checkout of the `development` branch into the existing Brave installation, with backups. The browser still needs a **Reload** click after extension files change. Store installation and publishing are covered in [Chrome Web Store setup](docs/CHROME_WEB_STORE.md); a store account is not needed for unpacked development.
 
-[CalmSkip is public in the Chrome Web Store](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo) as **v0.1.5**. The current source is **v0.1.6**, with automatic identification for other shows. That update is ready to package but has not been uploaded to the store. Follow [the existing-listing update guide](docs/CHROME_WEB_STORE.md#update-the-existing-listing-to-016) to submit it; pushing this repository does not update store installations.
+Install [CalmSkip from the Chrome Web Store](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo). AirPlay and Discord require version 0.2.1 or later and the [Windows x64 helper](https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v0.2.1). Download **CalmSkip-0.2.1-Windows-Helper.zip**, extract it to a folder you will keep, run **Windows helper → Install.cmd** and press Enter. The binaries are unsigned. The [release](docs/SHARING.md#chrome-web-store-setup) explains how to check the package and build it from source.
 
 ## Install the development build in Brave
 
-For the published release, install [CalmSkip from the Chrome Web Store](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo). The following steps install the newer development build as an unpacked extension. Keep one enabled copy when testing.
+For the published release, install [CalmSkip from the Chrome Web Store](https://chromewebstore.google.com/detail/calmskip/ffikdfibljniiabnkgpihdpdhheammlo). The following steps install the development build as an unpacked extension. Keep one enabled copy when testing.
 
 1. Download and extract `dist/thecalm-skip.zip`, or use this checkout's `extension` directory directly.
 2. Open `brave://extensions`, enable **Developer mode**, and choose **Load unpacked**.
@@ -20,9 +25,9 @@ The confirmation toast disappears after three seconds. Its **Undo** button resto
 
 ### Updating an installed version
 
-Version 0.1.5 renames **TheCalm Skip** to **CalmSkip**. For an existing watcher, stop it with **Ctrl+C**, run `git pull --ff-only` in the source checkout, and restart the watch command so its updated name checks are loaded. The installed folder stays `C:\Users\richh\Downloads\thecalm-skip`, with its settings and backups preserved. See [the one-time rename instructions](docs/DEVELOPMENT_WINDOWS.md#upgrading-the-name-to-calmskip).
+Version 0.1.5 renames **TheCalm Skip** to **CalmSkip**. For an existing watcher, stop it with **Ctrl+C**, run `git pull --ff-only` in the source checkout, and restart the watch command so its updated name checks are loaded. The installed folder stays `%USERPROFILE%\Downloads\thecalm-skip`, with its settings and backups preserved. See [the one-time rename instructions](docs/DEVELOPMENT_WINDOWS.md#upgrading-the-name-to-calmskip).
 
-With the [Windows development watcher](docs/DEVELOPMENT_WINDOWS.md) running, wait for its update message, click **Reload** for CalmSkip in `brave://extensions`, then reopen the TheCalm episode. For a ZIP installation, replace the installed extension files before reloading. The popup footer should show **CalmSkip v0.1.6** and the header should show **Auto enabled**. The old 0.1.0 review-mode default is upgraded to automatic mode once; any later decision to pause automatic skipping is preserved. Existing player permissions, show mappings, and cached timings are retained when reloading the same extension folder. The user's local installation target is `C:\Users\richh\Downloads\thecalm-skip`; this cloud workspace cannot directly access that Windows drive.
+With the [Windows development watcher](docs/DEVELOPMENT_WINDOWS.md) running, wait for its update message, click **Reload** for CalmSkip in `brave://extensions`, then reopen the TheCalm episode. For a ZIP installation, replace the installed extension files before reloading. The popup footer should show **CalmSkip v0.2.1** and the header should show **Auto enabled**. The old 0.1.0 review-mode default is upgraded to automatic mode once; any later decision to pause automatic skipping is preserved. Existing player permissions, show mappings, and cached timings are retained when reloading the same extension folder.
 
 For the 0.1.2 performance fix, close existing TheCalm/player tabs before updating, then reopen them afterward so the old polling scripts are fully unloaded. Keep only one enabled copy of CalmSkip. Reload the existing extension folder instead of loading another extracted copy as a second extension.
 
@@ -40,7 +45,6 @@ For a player hosted inside another website's iframe, choose its host under the p
 
 There is no local AI detection or Netflix importer. Identifying a series and finding its timestamps are separate steps: an episode without usable IntroDB timestamps keeps playing normally. See [other-show support](docs/OTHER_SHOWS.md) for the checked Better Call Saul and Simpsons examples.
 
-The public Chrome Web Store release is **v0.1.5**. The other-show improvements are in **development v0.1.6**, ready for a separate [store update submission](docs/CHROME_WEB_STORE.md#update-the-existing-listing-to-016).
 
 ## Timing checks and limitations
 
@@ -72,10 +76,9 @@ If a lookup fails, open [the public episode lookup](https://api.introdb.app/segm
 
 ## Development and validation
 
-Use the existing checkout; cloud tasks are already isolated and do not need another Git worktree.
+Run the following in the checkout. For the Windows companion use [the separate build instructions](docs/SHARING.md#build-and-test).
 
 ```sh
-cd /workspace/TheCalm
 npm ci --no-audit --no-fund
 npm test
 npm run test:dev-sync
@@ -83,13 +86,13 @@ npm run test:browser
 npm run package
 ```
 
-Node 20 or newer is required. The extension itself has no runtime dependencies and needs no build step. Playwright is a pinned development dependency. Browser tests use the system `/usr/bin/chromium`; set `CHROMIUM_PATH` if it is elsewhere. There is no browser download during installation. ZIP packaging uses Python 3.
+Node 20 or newer is required. The core extension loads unpacked without a build. AirPlay and Discord use the separately installed helper. Playwright is a pinned development dependency. Browser tests use the system `/usr/bin/chromium`; set `CHROMIUM_PATH` if it is elsewhere. There is no browser download during installation. ZIP packaging uses Python 3.
 
 The Windows sync script only needs Git and PowerShell 5.1 or later; it does not need Node or Python. Its test suite requires PowerShell (`powershell.exe` on Windows or `pwsh` elsewhere); `CALM_SKIP_PWSH` can select an explicit executable. CI includes both Windows PowerShell 5.1 and PowerShell on Linux. These checks do not establish that the updater has run on the user's computer or changed its installed extension.
 
 Unit tests cover identity and timestamp validation, zero-start recaps, cold opens, per-segment bounds/confidence checks, automatic-default migration, preserved pause preferences, cache behavior, timeouts/provider errors, imported JSON, on-action authorization, embedded-frame associations, and deduplicated injection. Browser tests exercise the production player scripts with real, seekable synthetic media and a simulated extension API. Performance regressions count full-document scans and message traffic during large-page text updates and on non-episode pages. No movie files are included or downloaded.
 
-The cloud browser's managed policy blocks loading unpacked extensions, so browser-harness results do **not** establish installed-extension behavior. The live episode pages require a signed-in session that is unavailable in this cloud workspace. IntroDB S1E19 and S1E21 coverage were verified directly on October 28, 2026; their responses are preserved as fixtures. The user confirmed correct manual controls but reported failed automation and slower refreshes in 0.1.1. Version 0.1.2 addresses reproduced frame-selection, heartbeat, repeated-injection, and scan problems. Version 0.1.4 addresses the new-video/context race, stale responses during consecutive episodes, and episode chooser navigation. Browser scenarios cover S1E18 followed by S1E19 with different timestamps, the reported S1E21 markers, new embedded documents reconnecting with an existing host grant, and initially redirected players while excluding hidden siblings. The updated build still needs a live check in Brave.
+The browser harness tests the extension with simulated browser APIs. The separate Windows suite uses a real unpacked test copy in a temporary Brave profile with synthetic playback, a local test receiver and a test Discord pipe. Physical hardware, real permissions prompts, signed-in TheCalm playback and live Discord visibility need separate acceptance checks. IntroDB S1E19 and S1E21 coverage were verified directly on October 28, 2026; their responses are preserved as fixtures. The user confirmed correct manual controls but reported failed automation and slower refreshes in 0.1.1. Version 0.1.2 addresses reproduced frame-selection, heartbeat, repeated-injection, and scan problems. Version 0.1.4 addresses the new-video/context race, stale responses during consecutive episodes, and episode chooser navigation. Browser scenarios cover S1E18 followed by S1E19 with different timestamps, the reported S1E21 markers, new embedded documents reconnecting with an existing host grant, and initially redirected players while excluding hidden siblings. The updated build still needs a live check in Brave.
 
 ### First live acceptance check
 
@@ -103,4 +106,4 @@ The cloud browser's managed policy blocks loading unpacked extensions, so browse
 
 The required hosts are `thecalm.site`, `www.thecalm.site`, and `api.introdb.app`. Optional HTTPS host permission is requested only when you connect a player from the popup. `storage` keeps settings, show mappings, and up to 100 timing records locally. Temporary session storage retains frame IDs, the top document ID, and hashes of verified iframe source URLs across worker suspension; it does not retain raw iframe URLs or query tokens. Following a full-page episode chooser uses a short-lived tab session entry containing the originating episode coordinates and numeric player selection; it expires after 15 seconds and clears when consumed. `scripting` and `webNavigation` locate and connect the player inside the current TheCalm tab.
 
-The IMDb show ID, season, and episode are sent to IntroDB for timestamps. Starting in v0.1.6, a show title derived from the URL is also sent to IntroDB’s metadata search when the series cannot otherwise be identified. The full TheCalm/player address and its query tokens are not included in those lookups. The extension does not export your Netflix login, browser cookies, video/audio, or local playback history. Local settings and cached data can be removed by uninstalling the extension.
+The IMDb show ID, season, and episode are sent to IntroDB for timestamps. Starting in v0.1.6, a show title derived from the URL is also sent to IntroDB’s metadata search when the series cannot otherwise be identified. The full TheCalm/player address and its query tokens are not included in those lookups. While casting, the selected display receives the captured tab and supported tab audio. While Discord sharing is active, Discord desktop receives the activity for your profile. Optional permissions are requested from the popup. Uninstalling the extension removes its local data. Remove the Windows helper separately. See the [privacy policy](docs/store/PRIVACY.md).

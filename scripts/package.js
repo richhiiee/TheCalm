@@ -7,9 +7,20 @@ const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'extension');
 const output = path.join(root, 'dist', 'thecalm-skip.zip');
+const { discordApplicationId: appId } = require('../extension/sharing');
+if (require('./privacy')() !== fs.readFileSync(path.join(source, 'privacy.html'), 'utf8').replaceAll('\r\n', '\n')) {
+  throw new Error('The privacy policy has changed. Run node scripts/privacy.js before packaging.');
+}
+if (typeof appId !== 'string' || !/^[1-9]\d{16,19}$/.test(appId) || BigInt(appId) > 18446744073709551615n) {
+  throw new Error('Missing or invalid built-in CalmSkip Discord Application ID.');
+}
 const manifest = JSON.parse(fs.readFileSync(path.join(source, 'manifest.json'), 'utf8'));
 if (manifest.manifest_version !== 3 || !manifest.version) {
   throw new Error('The extension must contain a valid Manifest V3 manifest.');
+}
+const helperLink = 'https://github.com/richhiiee/TheCalm/releases/tag/calmskip-v' + manifest.version;
+if (!fs.readFileSync(path.join(source, 'popup.html'), 'utf8').includes('href="' + helperLink + '"')) {
+  throw new Error('Match the Windows helper download to this extension release.');
 }
 function assertLocalResource(file) {
   if (typeof file !== 'string' || !file || path.isAbsolute(file) || file.split(/[\\/]/).includes('..')) {
@@ -21,6 +32,7 @@ function assertLocalResource(file) {
   }
 }
 const resources = [
+  'sharing.js', 'players.js', 'cast.html', 'pcm.js', 'privacy.html',
   manifest.background?.service_worker,
   manifest.action?.default_popup,
   ...Object.values(manifest.icons || {}),
@@ -38,7 +50,7 @@ for (const file of resources.filter(file => file.endsWith('.html'))) {
 fs.mkdirSync(path.dirname(output), { recursive: true });
 const script = `
 import pathlib, sys, zipfile
-source, target = map(pathlib.Path, sys.argv[1:])
+source, target = map(pathlib.Path, sys.argv[1:3])
 with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for file in sorted(source.rglob('*')):
         if file.is_symlink():
@@ -48,9 +60,21 @@ with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, compressleve
         entry = zipfile.ZipInfo(file.relative_to(source).as_posix(), (1980, 1, 1, 0, 0, 0))
         entry.compress_type = zipfile.ZIP_DEFLATED
         entry.external_attr = 0o100644 << 16
-        archive.writestr(entry, file.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        content = file.read_bytes()
+        # Make the store archive reproducible from both GitHub and Windows checkouts.
+        if file.suffix in ('.css', '.html', '.js', '.json'):
+            content = content.replace(b'\\r\\n', b'\\n')
+        archive.writestr(entry, content, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 `;
-const result = spawnSync('python3', ['-c', script, source, output], { stdio: 'inherit' });
+const useLauncher = process.platform === 'win32' && spawnSync('py', ['-3', '--version'], { stdio: 'ignore' }).status === 0;
+const result = spawnSync(useLauncher ? 'py' : 'python3',
+  [...(useLauncher ? ['-3'] : []), '-c', script, source, output], { stdio: 'inherit' });
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status || 1);
 console.log(`Packaged ${manifest.name} ${manifest.version}: ${output}`);
+if (process.argv.includes('--windows')) {
+  const windows = spawnSync(useLauncher ? 'py' : 'python3',
+    [...(useLauncher ? ['-3'] : []), path.join(root, 'native', 'package.py')], { stdio: 'inherit' });
+  if (windows.error) throw windows.error;
+  if (windows.status !== 0) process.exit(windows.status || 1);
+}

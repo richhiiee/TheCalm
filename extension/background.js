@@ -2,9 +2,11 @@
 (function (root) {
   "use strict";
   if (!root.CalmSkip && typeof importScripts === "function") importScripts("shared.js");
-  if (typeof importScripts === "function") importScripts("players.js");
+  if (typeof importScripts === "function") importScripts("players.js", "sharing.js");
+  const Sharing = root.CalmSharing || require("./sharing.js");
   const Core = root.CalmSkip || (typeof require === "function" ? require("./shared.js") : null);
   const MESSAGE_TYPES = new Set(["GET_CONTEXT", "SET_EPISODE", "SET_SETTINGS", "UPDATE_SETTINGS", "SET_MAPPING", "REFRESH_TIMINGS", "IMPORT_TIMINGS", "AUTHORIZE_SKIP", "REPORT_STATUS", "NEXT_EPISODE", "UNDO_SKIP", "PLAYER_COMMAND", "CONNECT_PLAYER", "PLAYER_ORIGINS", "PLAYER_FRAMES_CHANGED"]);
+  for (const type of Sharing.commands) MESSAGE_TYPES.add(type);
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const MISSING_TTL = 15 * 60 * 1000;
   const SETTINGS_SCHEMA_VERSION = 2;
@@ -18,6 +20,7 @@
     const contextsByTab = new Map();
     const cacheVersions = new Map();
     const players = options.players || root.CalmPlayers;
+    const sharing = Sharing.createSharing(chromeApi, Core);
     let cacheWriteQueue = Promise.resolve();
     let identityWriteQueue = Promise.resolve();
     let mappingWriteQueue = Promise.resolve();
@@ -75,6 +78,7 @@
     }
 
     async function revokeFrame(tab, sender, playback) {
+      sharing.revoke(tab.id, sender.frameId);
       if (playbackByTab.get(tab.id)?.frameId === sender.frameId) playbackByTab.delete(tab.id);
       const state = await readState();
       const context = await contextFor(tab, state);
@@ -375,6 +379,10 @@
       try {
         if (!message || !MESSAGE_TYPES.has(message.type)) return undefined;
         if (sender.id !== chromeApi.runtime.id) throw new Error("Unrecognized extension sender.");
+        if (Sharing.commands.has(message.type)) {
+          requirePopup(sender);
+          return await sharing.handle(message);
+        }
         if (["CONNECT_PLAYER", "PLAYER_ORIGINS"].includes(message.type)) {
           requirePopup(sender);
           if (!root.CalmPlayers?.handleMessage) throw new Error("Embedded-player support is unavailable.");
@@ -466,8 +474,11 @@
           }
           const record = { ...playback, frameId: sender.frameId };
           playbackByTab.set(tab.id, record);
-          try { return { ok: true, ...await chromeApi.tabs.sendMessage(tab.id, { type: "PLAYER_STATUS", frameId: sender.frameId, playback: record }, { frameId: 0 }) }; }
-          catch { return inactive(sender); }
+          try {
+            const selection = await chromeApi.tabs.sendMessage(tab.id, { type: "PLAYER_STATUS", frameId: sender.frameId, playback: record }, { frameId: 0 });
+            await sharing.playback(tab, context, record, selection);
+            return { ok: true, ...selection };
+          } catch { sharing.revoke(tab.id, sender.frameId); return inactive(sender); }
         }
         if (message.type === "NEXT_EPISODE") {
           if (!sender.tab) throw new Error("Next episode requests must come from the player.");
@@ -492,6 +503,7 @@
     }
 
     function install() {
+      sharing.install();
       chromeApi.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!MESSAGE_TYPES.has(message?.type)) return false;
         dispatch(message, sender).then(sendResponse, error => sendResponse({ ok: false, error: error.message }));

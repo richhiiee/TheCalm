@@ -1,0 +1,5 @@
+# Keep compiler inputs identical in archives and Windows checkouts.
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+*.cmd text eol=crlf

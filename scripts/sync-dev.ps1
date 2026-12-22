@@ -11,7 +11,7 @@ upstream checks happen at most once per PullIntervalSeconds.
 [CmdletBinding()]
 param(
     [string] $SourceDirectory = (Split-Path -Parent $PSScriptRoot),
-    [string] $InstallDirectory = 'C:\Users\richh\Downloads\thecalm-skip',
+    [string] $InstallDirectory = (Join-Path $env:USERPROFILE 'Downloads\thecalm-skip'),
     [switch] $Pull,
     [switch] $Watch,
     [ValidateRange(1, 3600)] [int] $PollSeconds = 2,

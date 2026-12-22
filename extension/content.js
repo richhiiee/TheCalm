@@ -9,7 +9,7 @@
     response: null, epoch: 0, url: "", video: null,
     handled: new Set(), undo: null, toast: null, countdown: null,
     players: new Map(), activeFrameId: null,
-    lastReport: 0, reportPending: false, lastAction: "", overlay: null,
+    lastReport: 0, reportPending: false, reportAgain: false, lastAction: "", overlay: null,
     refreshSequence: 0, videos: [], bindings: new WeakMap(),
     discoveryActive: false, observers: [], videoEvents: new Map(), selectionDirty: true,
     tickQueued: false, uiTimer: null, retryTimer: null, actionPending: null,
@@ -191,7 +191,7 @@
       if (event.type !== "timeupdate") { state.selectionDirty = true; state.forceReport = true; }
       scheduleTick();
     };
-    for (const type of ["loadedmetadata", "durationchange", "play", "playing", "pause", "timeupdate", "seeking", "seeked", "emptied", "loadstart", "ended"]) video.addEventListener(type, onMedia, { signal: abort.signal });
+    for (const type of ["loadedmetadata", "durationchange", "play", "playing", "pause", "timeupdate", "seeking", "seeked", "emptied", "loadstart", "ended", "ratechange", "waiting"]) video.addEventListener(type, onMedia, { signal: abort.signal });
     // A replacement video element can have loaded before its added subtree is
     // observed. It needs the same current-context check as loadedmetadata.
     state.bindings.set(video, { episode: null, awaitingMetadata: video.readyState < 1, pendingContext: true });
@@ -321,6 +321,8 @@
     const dimensions = geometry(video);
     return { hasVideo: Boolean(video), duration: Number.isFinite(video?.duration) ? video.duration : null,
       currentTime: video?.currentTime || 0, paused: video?.paused ?? true,
+      mediaReady: Boolean(video && mediaMatchesEpisode()), rate: video?.playbackRate || 1,
+      ended: Boolean(video?.ended), seeking: Boolean(video?.seeking), buffering: Boolean(video && video.readyState < 3),
       visible: dimensions.visible, area: dimensions.area, canUndo: Boolean(state.undo),
       safety: { ok: safe.safe, reason: safe.reason }, lastAction: state.lastAction, episodeKey: episodeIdentity() };
   }
@@ -334,10 +336,12 @@
   }
 
   async function report(force = false) {
-    if (state.reportPending || !state.response?.context || (!force && Date.now() - state.lastReport < 15000)) return;
+    if (state.reportPending) { state.reportAgain ||= force; return; }
+    if (!state.response?.context || (!force && Date.now() - state.lastReport < 15000)) return;
     state.lastReport = Date.now(); state.reportPending = true;
     await message("REPORT_STATUS", { playback: playback() });
     state.reportPending = false;
+    if (state.reportAgain) { state.reportAgain = false; report(true); }
   }
 
   async function authorizeAndSkip(segment) {
@@ -727,6 +731,10 @@
 
   chrome.runtime.onMessage.addListener((request, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return false;
+    if (request.type === "REPORT_NOW") {
+      state.forceReport = true; state.selectionDirty = true; scheduleTick();
+      respond({ ok: true }); return false;
+    }
     if (request.type === "CONTEXT_UPDATED") { state.actionPending = null; state.denial = null; state.countdown = null; refreshContext(); return false; }
     if (request.type === "GET_PLAYER_STATUS_DIRECT") { respond({ player: localPlayerStatus() }); return false; }
     if (request.type === "GET_PLAYER_STATUS" && isTop) { playerStatus().then(player => respond({ player })); return true; }
